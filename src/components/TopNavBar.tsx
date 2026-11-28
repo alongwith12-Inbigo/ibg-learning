@@ -28,9 +28,12 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         <button
           type="button"
           onClick={() => onNavigateStep('select')}
-          className="text-[17px] font-bold tracking-tight text-[#1E3A5F] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A5F]"
+          className="inline-flex items-baseline gap-2.5 tracking-tight whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A5F]"
         >
-          교수·학습 자료 설계 비서
+          <span className="text-[17px] font-bold text-[#1E3A5F]">수업설계 스튜디오</span>
+          <span className="hidden sm:inline text-xs font-medium text-slate-500">
+            AI 기반 교수·학습 자료 설계 도구
+          </span>
         </button>
 
         {/* Zone 2: Concise Single-Line Step Navigation */}

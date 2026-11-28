@@ -16,7 +16,7 @@ export const TypeSelectionView: React.FC<TypeSelectionViewProps> = ({
       {/* Editorial Hero Header */}
       <section className="max-w-3xl mb-10">
         <p className="text-xs font-medium text-slate-500 mb-3">
-          인천비즈니스고등학교 교사용 수업 설계 도구 · 1단계 기본 화면 및 문서 양식
+          수업설계 스튜디오 · AI 기반 교수·학습 자료 설계 도구
         </p>
         <h1 className="text-3xl md:text-[34px] font-bold tracking-tight text-slate-900 leading-[1.28] text-balance mb-4">
           수업 목적에 맞는 자료 유형을 선택하세요
