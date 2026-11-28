@@ -16,9 +16,13 @@ import {
   DocOrientation,
 } from '../utils/docBlocks';
 import { LessonInputForm } from './LessonInputForm';
+import { PromptPastePanel } from './PromptPastePanel';
+import { DocumentBodyEditor } from './DocumentBodyEditor';
 import { A4DocumentShell } from './preview/A4DocumentShell';
 import { ReadingWorksheetPreview } from './preview/ReadingWorksheetPreview';
 import { VocationalProjectPreview } from './preview/VocationalProjectPreview';
+
+type LeftWorkspaceTab = 'input' | 'prompt' | 'edit';
 
 interface WorkspaceViewProps {
   documentType: DocumentType;
@@ -28,6 +32,7 @@ interface WorkspaceViewProps {
   layoutMode: WorkspaceLayoutMode;
   onChangeLayoutMode: (mode: WorkspaceLayoutMode) => void;
   onChangeInput: (updated: CommonLessonInput) => void;
+  onUpdateDocument: (updated: LessonDocumentPayload) => void;
   onSelectPreset: (presetId: string) => void;
   onChangeDocumentType: (type: DocumentType) => void;
   onPrint: () => void;
@@ -41,10 +46,12 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   layoutMode,
   onChangeLayoutMode,
   onChangeInput,
+  onUpdateDocument,
   onSelectPreset,
   onChangeDocumentType,
   onPrint,
 }) => {
+  const [leftTab, setLeftTab] = useState<LeftWorkspaceTab>('input');
   const [zoom, setZoom] = useState<number>(0.78);
   const [orientation, setOrientation] = useState<DocOrientation>(
     activeDocument.layoutOptions?.orientation ?? 'portrait'
@@ -87,26 +94,85 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             : 'grid-cols-1'
         }`}
       >
-        {/* Left Pane: Input Form */}
+        {/* Left Pane: Condition Input / Prompt & Paste / Inline Body Editor */}
         {showForm && (
           <section
-            className={`no-print ${
+            className={`no-print space-y-3 ${
               layoutMode === 'form' ? 'max-w-3xl mx-auto w-full' : 'w-full'
             }`}
           >
-            <LessonInputForm
-              documentType={documentType}
-              input={activeDocument.input}
-              presets={presets}
-              activePresetId={activePresetId}
-              readingVisibility={readingVisibility}
-              projectVisibility={projectVisibility}
-              onChangeInput={onChangeInput}
-              onChangeReadingVisibility={setReadingVisibility}
-              onChangeProjectVisibility={setProjectVisibility}
-              onSelectPreset={onSelectPreset}
-              onChangeDocumentType={onChangeDocumentType}
-            />
+            {/* 3-Step Tab Bar */}
+            <div className="grid grid-cols-3 gap-1 p-1 bg-white border border-slate-200 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setLeftTab('input')}
+                className={`py-2 px-2 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                  leftTab === 'input'
+                    ? 'bg-[#1E3A5F] text-white font-semibold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                1. 조건 입력
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeftTab('prompt')}
+                className={`py-2 px-2 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                  leftTab === 'prompt'
+                    ? 'bg-[#1E3A5F] text-white font-semibold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                2. 프롬프트·붙여넣기
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeftTab('edit')}
+                className={`py-2 px-2 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                  leftTab === 'edit'
+                    ? 'bg-[#1E3A5F] text-white font-semibold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                3. 본문 직접 수정
+              </button>
+            </div>
+
+            {leftTab === 'input' && (
+              <LessonInputForm
+                documentType={documentType}
+                input={activeDocument.input}
+                presets={presets}
+                activePresetId={activePresetId}
+                readingVisibility={readingVisibility}
+                projectVisibility={projectVisibility}
+                onChangeInput={onChangeInput}
+                onChangeReadingVisibility={setReadingVisibility}
+                onChangeProjectVisibility={setProjectVisibility}
+                onSelectPreset={onSelectPreset}
+                onChangeDocumentType={onChangeDocumentType}
+                onGoToPrompt={() => setLeftTab('prompt')}
+              />
+            )}
+
+            {leftTab === 'prompt' && (
+              <PromptPastePanel
+                documentType={documentType}
+                activeDocument={activeDocument}
+                readingVisibility={readingVisibility}
+                projectVisibility={projectVisibility}
+                onApplyDocument={onUpdateDocument}
+                onOpenBodyEditor={() => setLeftTab('edit')}
+              />
+            )}
+
+            {leftTab === 'edit' && (
+              <DocumentBodyEditor
+                documentType={documentType}
+                activeDocument={activeDocument}
+                onUpdateDocument={onUpdateDocument}
+              />
+            )}
 
             {layoutMode === 'form' && (
               <div className="mt-4 flex justify-end">
@@ -143,7 +209,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               sessionLayout={sessionLayout}
               onChangeSessionLayout={setSessionLayout}
               onPrint={onPrint}
-              documentLabel={activeDocument.input.topic}
+              documentLabel={activeDocument.input.topic || '새 수업 자료'}
             >
               {documentType === 'reading_worksheet' && activeDocument.readingWorksheet ? (
                 <ReadingWorksheetPreview

@@ -165,9 +165,9 @@ export const TypeSelectionView: React.FC<TypeSelectionViewProps> = ({
             </p>
           </div>
           <div>
-            <h3 className="font-semibold text-slate-900 mb-1.5">현재 단계 안내 (1단계)</h3>
+            <h3 className="font-semibold text-slate-900 mb-1.5">프롬프트 복사 · 결과 붙여넣기</h3>
             <p className="text-slate-600 text-xs leading-relaxed">
-              유형 선택, 수업 정보 입력, 실제 분량의 테스트 데이터 기반 A4 문서 미리보기 및 인쇄 양식을 점검할 수 있습니다.
+              주제와 조건을 입력해 AI 프롬프트를 복사하고, ChatGPT·Gemini 결과를 붙여넣으면 한글 편집 없이 A4 문서로 자동 조판됩니다.
             </p>
           </div>
         </div>
