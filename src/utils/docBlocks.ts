@@ -1,10 +1,17 @@
 import {
   AI_USAGE_LABELS,
   CommonLessonInput,
+  DIFFICULTY_DETAIL_LABELS,
+  DifficultyDetail,
   LESSON_MODE_LABELS,
+  LessonMode,
+  ProjectSectionVisibility,
   ReadingMaterialItem,
+  ReadingSectionVisibility,
   ReadingWorksheetData,
+  SessionScope,
   STUDENT_LEVEL_LABELS,
+  StructuredActivityTable,
   VocationalProjectData,
 } from '../types/document';
 
@@ -204,12 +211,164 @@ export type DocBlock =
     }
   | TableBlockSpec;
 
+export const DEFAULT_READING_VISIBILITY: ReadingSectionVisibility = {
+  materials: true,
+  materialExtras: true,
+  exploreQuestions: true,
+  aiInquiry: true,
+  promptExamples: true,
+  writingReflection: true,
+  selfCheck: true,
+  teacherFeedback: true,
+};
+
+export const DEFAULT_PROJECT_VISIBILITY: ProjectSectionVisibility = {
+  basicInfo: true,
+  overview: true,
+  scenario: true,
+  sessions: true,
+  deliverables: true,
+  evaluation: true,
+  guidance: true,
+};
+
 export interface ReadingBuildOptions {
   includeTeacherNotes: boolean;
+  sessionScope?: SessionScope;
+  visibility?: ReadingSectionVisibility;
 }
 
 export interface ProjectBuildOptions {
   sessionLayout: 'table' | 'cards';
+  visibility?: ProjectSectionVisibility;
+}
+
+export function resolveDifficultyLevel(input: CommonLessonInput): DifficultyDetail {
+  if (input.difficultyLevel) {
+    return input.difficultyLevel;
+  }
+  if (input.studentLevel === 'basic') return 2;
+  if (input.studentLevel === 'advanced') return 5;
+  return 3;
+}
+
+export function parseSessionCount(sessionsStr: string): number {
+  const match = sessionsStr.match(/(\d+)\s*차시/);
+  if (match) {
+    const n = Number(match[1]);
+    if (Number.isFinite(n) && n >= 1) return n;
+  }
+  const anyNum = sessionsStr.match(/(\d+)/);
+  if (anyNum) {
+    const n = Number(anyNum[1]);
+    if (Number.isFinite(n) && n >= 1 && n <= 20) return n;
+  }
+  return 2;
+}
+
+function detectNativeMode(data: ReadingWorksheetData): LessonMode {
+  const sub = `${data.documentSubtitle} ${data.writingReflectionSection.activityStructureLabel}`;
+  if (sub.includes('토의') || sub.includes('토론')) return 'discussion';
+  if (sub.includes('모둠')) return 'group';
+  return 'individual';
+}
+
+function getModeAdaptedTables(
+  topic: string,
+  mode: LessonMode,
+  nativeMode: LessonMode,
+  presetTables?: StructuredActivityTable[]
+): {
+  activityLabel: string;
+  writingPrompt: string;
+  aiGuideNote: string;
+  tables: StructuredActivityTable[];
+  studentInfoFields: string[];
+} {
+  if (mode === nativeMode && presetTables && presetTables.length > 0) {
+    return {
+      activityLabel:
+        mode === 'group'
+          ? '모둠협력형 산출물 · 역할 분담 및 공동 결론 작성'
+          : mode === 'discussion'
+            ? '토의·토론형 · 주장·근거·반박·재반박 기록'
+            : '개별탐구형 · 개인 질문 탐구 및 자기 결론 정리',
+      writingPrompt: '',
+      aiGuideNote: '',
+      tables: presetTables,
+      studentInfoFields:
+        mode === 'group'
+          ? ['학년 / 반', '모둠명', '학번', '성명']
+          : mode === 'discussion'
+            ? ['학년 / 반', '토론 조 / 입장', '학번', '성명']
+            : ['학년 / 반', '학번', '성명'],
+    };
+  }
+
+  const shortTopic = topic.trim() || '수업 주제';
+
+  if (mode === 'group') {
+    return {
+      activityLabel: '모둠협력형 · 역할 분담 및 공동 의사결정 기록',
+      writingPrompt: `"${shortTopic}"에 대해 모둠원 각자의 역할을 나누어 조사·검증한 내용을 비교하고, 최종 모둠 합의 기준을 정리하시오.`,
+      aiGuideNote: '모둠 내 AI 질의 담당과 사실 검증(팩트체크) 담당을 나누어 협력적으로 교차 검증하세요.',
+      studentInfoFields: ['학년 / 반', '모둠명', '학번', '성명'],
+      tables: [
+        {
+          id: 'adapted-group-role',
+          title: '모둠 역할 분담 및 협력 탐구 기록표',
+          description: '모둠원 각자가 맡은 직무·탐구 역할과 기여 내용을 구체적으로 기록합니다.',
+          headers: ['역할 구분', '담당 학생', '핵심 수행 내용 및 근거', '동료 확인'],
+          rowCount: 4,
+          presetRowLabels: ['자료 읽기·핵심 요약', 'AI 프롬프트 질의', '사실 검증(팩트체크)', '공동 결론 정리·발표'],
+        },
+        {
+          id: 'adapted-group-decision',
+          title: '모둠 공동 의사결정표',
+          description: '모둠원의 서로 다른 의견을 비교한 뒤 최종 합의한 결론을 작성합니다.',
+          headers: ['핵심 쟁점', '모둠원 초기 의견 비교', '최종 합의 결론 및 근거'],
+          rowCount: 2,
+          presetRowLabels: ['쟁점 ① (핵심 판단 기준)', '쟁점 ② (실무 적용 방안)'],
+        },
+      ],
+    };
+  }
+
+  if (mode === 'discussion') {
+    return {
+      activityLabel: '토의·토론형 · 쟁점 비교 · 반박 및 재반박 기록',
+      writingPrompt: `"${shortTopic}"과 관련한 찬반·대안 입장을 비교 분석하고, 토론 과정에서 나온 상대측 반박과 나의 재반박 논리를 기록하시오.`,
+      aiGuideNote: 'AI에게 내 입장과 반대되는 반론 2가지를 먼저 요청해 예상 논점을 점검하고 근거의 출처를 검증하세요.',
+      studentInfoFields: ['학년 / 반', '토론 조 / 입장', '학번', '성명'],
+      tables: [
+        {
+          id: 'adapted-debate-table',
+          title: '토론 참여 기록표 (주장 · 근거 · 반박 · 재반박)',
+          description: '자료 근거와 AI 반론 탐색 결과를 바탕으로 토론 논점을 구조화합니다.',
+          headers: ['토론 단계', '나의 핵심 주장 및 근거', '상대측 반박 요지', '재반박 또는 수용 보완'],
+          rowCount: 2,
+          presetRowLabels: ['1차 입론 및 근거 제시', '2차 교차 질의 및 쟁점 조정'],
+        },
+      ],
+    };
+  }
+
+  return {
+    activityLabel: '개별탐구형 · 개인 핵심 질문 탐구 및 자기 결론 정리',
+    writingPrompt: `"${shortTopic}"의 자료와 AI 검증 결과를 바탕으로, 나만의 판단 기준 2가지와 실천 계획을 개별적으로 정리하시오.`,
+    aiGuideNote: '내가 직접 만든 질문 1가지를 AI에게 입력하고, 답변이 자료의 사실과 일치하는지 스스로 체크리스트로 확인하세요.',
+    studentInfoFields: ['학년 / 반', '학번', '성명'],
+    tables: [
+      {
+        id: 'adapted-ind-table',
+        title: '개인 탐구 정리 및 적용 계획표',
+        description: '내가 발견한 핵심 근거와 실생활·실무 적용 계획을 1인 기준으로 정리합니다.',
+        headers: ['탐구 항목', '자료·AI에서 찾은 핵심 근거', '나의 판단 및 적용 행동'],
+        rowCount: 3,
+        presetRowLabels: ['핵심 개념 정리', '주의·검증할 점', '나의 실행 원칙'],
+      },
+    ],
+  };
 }
 
 export function buildReadingWorksheetBlocks(
@@ -218,16 +377,38 @@ export function buildReadingWorksheetBlocks(
   options: ReadingBuildOptions
 ): DocBlock[] {
   const blocks: DocBlock[] = [];
+  const visibility = options.visibility ?? DEFAULT_READING_VISIBILITY;
+  const sessionScope: SessionScope = options.sessionScope ?? 'all';
+  const sessionCount = parseSessionCount(input.sessions);
+  const diff = resolveDifficultyLevel(input);
+  const diffMeta = DIFFICULTY_DETAIL_LABELS[diff];
+  const nativeMode = detectNativeMode(data);
+  const modeAdaptation = getModeAdaptedTables(
+    input.topic,
+    input.lessonMode,
+    nativeMode,
+    data.writingReflectionSection.structuredTables
+  );
+
+  const scopeBadgeMap: Record<SessionScope, string> = {
+    all: sessionCount === 1 ? '1차시 집중형' : sessionCount >= 3 ? `${sessionCount}차시 심화형` : `${sessionCount}차시 통합형`,
+    session1: '1차시 학생 탐구 학습지',
+    session2: '2차시 학생 탐구 학습지',
+    session3: '3차시 학생 탐구 학습지',
+  };
+
   const displayTitle = input.topic.trim() || data.documentTitle;
   const displaySubtitle =
     input.subtitleNote.trim() ||
-    `읽걷쓰AI 수업활동지 · ${LESSON_MODE_LABELS[input.lessonMode]} (${STUDENT_LEVEL_LABELS[input.studentLevel]})`;
+    `읽걷쓰AI 수업활동지 · ${LESSON_MODE_LABELS[input.lessonMode]} (${scopeBadgeMap[sessionScope]})`;
 
   blocks.push({
     type: 'doc_header',
     id: 'rw-header',
     schoolLine: `${input.schoolName || '인천비즈니스고등학교'} · ${displaySubtitle}`,
-    rightMeta: `${input.department} · ${input.grade} · ${input.subject} · ${input.sessions}`,
+    rightMeta: `${input.department} · ${input.grade} · ${input.subject} · ${
+      sessionScope === 'all' ? input.sessions : scopeBadgeMap[sessionScope]
+    }`,
     title: displayTitle,
     keepWithNext: true,
     marginBottomPx: 12,
@@ -236,119 +417,241 @@ export function buildReadingWorksheetBlocks(
   blocks.push({
     type: 'student_info_table',
     id: 'rw-student-info',
-    fields: data.studentInfoFields,
+    fields: modeAdaptation.studentInfoFields,
     keepWithNext: true,
     marginBottomPx: 12,
   });
 
+  const sessionFlowNotice =
+    sessionScope !== 'all'
+      ? `[${scopeBadgeMap[sessionScope]}] 본 학습지는 차시별 수업 흐름에 맞춰 분배용으로 구성되었습니다.`
+      : sessionCount === 1
+        ? '[1차시(50분) 수업 흐름] 핵심 읽기·탐색(20분) → AI 질의·사실 검증(15분) → 핵심 정리·자기 점검(15분)'
+        : sessionCount >= 3
+          ? `[${sessionCount}차시 확장 수업 흐름] 1차시(자료 독해·질문 생성) → 2차시(AI 탐구·유형별 교차 검증) → 3차시(심화 쓰기·공유 발표·성찰)`
+          : '[2차시(100분) 수업 흐름] 1차시(자료 읽기·탐색 질문) → 2차시(AI 교차 검증·유형별 쓰기·성찰)';
+
+  const objectivePrefix =
+    sessionScope === 'session1'
+      ? '[1차시 배움 목표]'
+      : sessionScope === 'session2'
+        ? '[2차시 배움 목표]'
+        : sessionScope === 'session3'
+          ? '[3차시 배움 목표]'
+          : '[오늘의 배움 목표]';
+
+  const objectiveBody =
+    sessionScope === 'session1'
+      ? `${input.objectives} (이번 1차시에서는 제시된 자료의 핵심 근거를 읽고 구체적인 탐색 질문을 완성합니다.)`
+      : sessionScope === 'session2'
+        ? `${input.objectives} (이번 2차시에서는 AI 프롬프트 질의·교차 검증과 ${LESSON_MODE_LABELS[input.lessonMode]} 구조화 활동을 수행합니다.)`
+        : sessionScope === 'session3'
+          ? `${input.objectives} (이번 3차시에서는 탐구 근거를 종합해 최종 글을 쓰고 자기 점검 및 성찰을 마칩니다.)`
+          : input.objectives;
+
   blocks.push({
     type: 'meta_callout',
     id: 'rw-meta-callout',
-    leftCondition: `${LESSON_MODE_LABELS[input.lessonMode]} · ${STUDENT_LEVEL_LABELS[input.studentLevel]} · AI ${AI_USAGE_LABELS[input.aiUsageLevel]}`,
+    leftCondition: `${LESSON_MODE_LABELS[input.lessonMode]} · ${STUDENT_LEVEL_LABELS[input.studentLevel]} (${diffMeta.short}) · AI ${AI_USAGE_LABELS[input.aiUsageLevel]}`,
     rightTeacher:
       options.includeTeacherNotes && input.teacherName ? `지도교사: ${input.teacherName}` : undefined,
-    objectiveLabel: '[오늘의 배움 목표]',
-    objectiveText: input.objectives,
+    objectiveLabel: objectivePrefix,
+    objectiveText: `${objectiveBody}\n${sessionFlowNotice}`,
     teacherNoteText:
       options.includeTeacherNotes && input.teacherNotes.trim()
         ? input.teacherNotes.trim()
         : undefined,
-    marginBottomPx: 18,
+    marginBottomPx: 16,
   });
 
-  // 1. 읽고·탐색하기
-  if (data.readingSection.visible) {
+  // --------------------------------------------------------------------------
+  // Section 1: 읽고·탐색하기 (all 또는 session1에 표시)
+  // --------------------------------------------------------------------------
+  const includeReadingSection =
+    data.readingSection.visible &&
+    (sessionScope === 'all' || sessionScope === 'session1') &&
+    (visibility.materials || visibility.exploreQuestions);
+
+  if (includeReadingSection) {
+    const rawMaterials = data.readingSection.materials;
+    const effectiveMaterials =
+      sessionScope === 'all' && sessionCount === 1 && rawMaterials.length > 1
+        ? rawMaterials.slice(0, 1)
+        : rawMaterials;
+
+    const rawQuestions = data.readingSection.questions;
+    const effectiveQuestions =
+      sessionScope === 'all' && sessionCount === 1 && rawQuestions.length > 2
+        ? rawQuestions.slice(0, 2)
+        : rawQuestions;
+
+    const readingRightLabel =
+      sessionScope === 'all' && sessionCount >= 2 ? '1차시 활동 영역' : undefined;
+
     blocks.push({
       type: 'section_heading',
       id: `sec-${data.readingSection.id}`,
       sectionId: data.readingSection.id,
       title: data.readingSection.title,
-      guideText: data.readingSection.guideText,
+      rightLabel: readingRightLabel,
+      guideText:
+        diff <= 2
+          ? `${data.readingSection.guideText} [기초 안내] 핵심 용어 풀이와 힌트를 먼저 확인하며 천천히 답을 적어 보세요.`
+          : diff >= 4
+            ? `${data.readingSection.guideText} [심화 안내] 자료 간 상충 관점과 근거의 전제를 비교하며 구체적 수치·사례를 인용하세요.`
+            : data.readingSection.guideText,
       keepWithNext: true,
       pageBreakBefore: data.readingSection.pageBreakBefore,
       marginBottomPx: 10,
     });
 
-    data.readingSection.materials.forEach((mat) => {
-      const [firstPara, ...restParas] = mat.paragraphs;
-      const hasTerms = Boolean(mat.keyTerms && mat.keyTerms.length > 0);
-      const hasComparison = Boolean(mat.comparisonBox);
-      const hasFactNotice =
-        (mat.isVirtualCase || mat.factCheckRequired) &&
-        (options.includeTeacherNotes || mat.isVirtualCase);
-      const hasExtras = hasTerms || hasComparison || hasFactNotice;
+    if (visibility.materials) {
+      effectiveMaterials.forEach((mat) => {
+        const [firstPara, ...restParas] = mat.paragraphs;
+        const hasTerms = visibility.materialExtras && Boolean(mat.keyTerms && mat.keyTerms.length > 0);
+        const hasComparison = visibility.materialExtras && Boolean(mat.comparisonBox);
+        const hasFactNotice =
+          visibility.materialExtras &&
+          (mat.isVirtualCase || mat.factCheckRequired) &&
+          (options.includeTeacherNotes || mat.isVirtualCase);
+        const hasExtras = hasTerms || hasComparison || hasFactNotice;
 
-      blocks.push({
-        type: 'reading_material_head',
-        id: `${mat.id}-head`,
-        title: mat.title,
-        metaLabel: `${mat.materialType} · ${mat.sourceNote}`,
-        firstParagraph: firstPara ?? '',
-        closeBottom: restParas.length === 0 && !hasExtras,
-        marginBottomPx: restParas.length === 0 && !hasExtras ? 14 : 8,
-      });
-
-      restParas.forEach((para, idx) => {
-        const isLastPara = idx === restParas.length - 1;
         blocks.push({
-          type: 'reading_paragraph',
-          id: `${mat.id}-p-${idx + 1}`,
-          text: para,
-          closeBottom: isLastPara && !hasExtras,
-          marginBottomPx: isLastPara && !hasExtras ? 14 : 8,
+          type: 'reading_material_head',
+          id: `${mat.id}-head`,
+          title: mat.title,
+          metaLabel: `${mat.materialType} · ${mat.sourceNote}`,
+          firstParagraph: firstPara ?? '',
+          closeBottom: restParas.length === 0 && !hasExtras,
+          marginBottomPx: restParas.length === 0 && !hasExtras ? 14 : 8,
+        });
+
+        restParas.forEach((para, idx) => {
+          const isLastPara = idx === restParas.length - 1;
+          blocks.push({
+            type: 'reading_paragraph',
+            id: `${mat.id}-p-${idx + 1}`,
+            text: para,
+            closeBottom: isLastPara && !hasExtras,
+            marginBottomPx: isLastPara && !hasExtras ? 14 : 8,
+          });
+        });
+
+        if (hasExtras) {
+          blocks.push({
+            type: 'reading_extras',
+            id: `${mat.id}-extras`,
+            material: mat,
+            showFactCheckNotice: options.includeTeacherNotes || mat.isVirtualCase,
+            marginBottomPx: 14,
+          });
+        }
+      });
+    }
+
+    if (visibility.exploreQuestions) {
+      effectiveQuestions.forEach((q) => {
+        const autoScaffold =
+          q.scaffoldHint ??
+          (diff <= 2
+            ? '힌트: 읽기 자료에서 핵심 문장을 찾아 괄호나 밑줄로 표시한 뒤, 근거 단어 1개 이상을 넣어 1~2문장으로 적어 보세요.'
+            : undefined);
+
+        blocks.push({
+          type: 'question_card',
+          id: q.id,
+          number: q.number,
+          promptQuestion: q.promptQuestion,
+          instruction: q.instruction,
+          scaffoldHint: autoScaffold,
+          spaceType: q.spaceType,
+          linesCount: sessionCount === 1 && q.linesCount ? Math.min(q.linesCount, 3) : q.linesCount,
+          tableColumns: q.tableColumns,
+          tableRowLabels: q.tableRowLabels,
+          emptyRowCount: q.emptyRowCount,
+          marginBottomPx: 12,
         });
       });
 
-      if (hasExtras) {
+      if (sessionScope === 'all' && sessionCount >= 3) {
         blocks.push({
-          type: 'reading_extras',
-          id: `${mat.id}-extras`,
-          material: mat,
-          showFactCheckNotice: options.includeTeacherNotes || mat.isVirtualCase,
-          marginBottomPx: 14,
+          type: 'question_card',
+          id: 'q-session3-extra',
+          number: effectiveQuestions.length + 1,
+          instruction: '3차시 확장 탐구를 위해 자료에서 확인되지 않은 추가 궁금증을 1가지 구체적으로 만드세요.',
+          promptQuestion:
+            '읽기 자료만으로 해결되지 않아 2차시 AI 탐구에서 검증해 보고 싶은 사실·통계·사례 질문을 조건(대상·기준·비교 축)을 넣어 1가지 작성하시오.',
+          scaffoldHint:
+            diff <= 2 ? '예시: "(대상)이 (상황)일 때 실제로 지켜야 하는 공식 기준은 무엇인가요?"' : undefined,
+          spaceType: 'lines',
+          linesCount: 2,
+          marginBottomPx: 12,
         });
       }
-    });
+    }
 
-    data.readingSection.questions.forEach((q) => {
+    if (sessionScope === 'session1') {
       blocks.push({
-        type: 'question_card',
-        id: q.id,
-        number: q.number,
-        promptQuestion: q.promptQuestion,
-        instruction: q.instruction,
-        scaffoldHint: q.scaffoldHint,
-        spaceType: q.spaceType,
-        linesCount: q.linesCount,
-        tableColumns: q.tableColumns,
-        tableRowLabels: q.tableRowLabels,
-        emptyRowCount: q.emptyRowCount,
+        type: 'writing_box',
+        id: 'rw-s1-wrapup',
+        prompt: '[1차시 정리] 오늘 읽은 자료의 핵심 개념 1가지와 2차시 AI 탐구에서 꼭 확인하고 싶은 질문을 정리하세요.',
+        linesCount: 3,
         marginBottomPx: 12,
       });
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Section 2: AI와 함께 탐구하고·검증하기 (all 또는 session2에 표시)
+  // --------------------------------------------------------------------------
+  if (sessionScope === 'session2') {
+    blocks.push({
+      type: 'prose_card',
+      id: 'rw-s2-bridge',
+      heading: '[1차시 탐구 연결 요약]',
+      paragraphs: [
+        `주제: ${displayTitle}`,
+        '1차시에서 정리한 탐색 질문과 자료의 핵심 쟁점을 바탕으로, 아래 AI 프롬프트 질의 및 신뢰성 교차 검증을 진행합니다.',
+      ],
+      mutedStyle: true,
+      marginBottomPx: 12,
     });
   }
 
-  // 2. AI와 함께 탐구하고·검증하기
-  if (data.aiInquirySection.visible) {
+  const includeAiSection =
+    data.aiInquirySection.visible &&
+    visibility.aiInquiry &&
+    (sessionScope === 'all' || sessionScope === 'session2');
+
+  if (includeAiSection) {
+    const aiRightLabel =
+      sessionScope === 'all' && sessionCount >= 2 ? '2차시 활동 영역' : undefined;
+
+    const aiSteps =
+      sessionScope === 'all' && sessionCount === 1 && data.aiInquirySection.steps.length > 1
+        ? data.aiInquirySection.steps.slice(0, 1)
+        : data.aiInquirySection.steps;
+
     blocks.push({
       type: 'section_heading',
       id: `sec-${data.aiInquirySection.id}`,
       sectionId: data.aiInquirySection.id,
       title: data.aiInquirySection.title,
-      guideText: data.aiInquirySection.guideSummary,
+      rightLabel: aiRightLabel,
+      guideText: modeAdaptation.aiGuideNote || data.aiInquirySection.guideSummary,
       keepWithNext: true,
       pageBreakBefore: data.aiInquirySection.pageBreakBefore,
       marginBottomPx: 10,
     });
 
-    data.aiInquirySection.steps.forEach((step) => {
+    aiSteps.forEach((step) => {
       blocks.push({
         type: 'ai_step_card',
         id: step.id,
         stepNumber: step.stepNumber,
         stepTitle: step.stepTitle,
         instruction: step.instruction,
-        promptExample: step.promptExample,
+        promptExample: visibility.promptExamples ? step.promptExample : undefined,
         spaceType: step.spaceType,
         linesCount: step.linesCount,
         tableColumns: step.tableColumns,
@@ -370,45 +673,121 @@ export function buildReadingWorksheetBlocks(
           { content: vc.howToVerify },
           { content: '□', align: 'center' },
         ]),
-        marginBottomPx: 18,
+        marginBottomPx: 16,
+      });
+    }
+
+    // 2차시 단독 학습지인 경우 수업 유형별 구조화 표를 바로 배치해 활동 완결성 확보
+    if (sessionScope === 'session2' && visibility.writingReflection) {
+      modeAdaptation.tables.forEach((st) => {
+        const colWidths =
+          st.headers.length === 4
+            ? ['22%', '20%', '38%', '20%']
+            : st.headers.length === 3
+              ? ['24%', '36%', '40%']
+              : undefined;
+
+        blocks.push({
+          type: 'table_block',
+          id: `s2-${st.id}`,
+          sectionId: data.aiInquirySection.id,
+          title: `[${LESSON_MODE_LABELS[input.lessonMode]} 활동표] ${st.title}`,
+          subtitle: st.description,
+          headers: st.headers,
+          colWidths,
+          rows: Array.from({ length: st.rowCount }).map((_, rIdx) => {
+            const presetLabel = st.presetRowLabels?.[rIdx];
+            return st.headers.map((_h, cIdx) =>
+              cIdx === 0 && presetLabel
+                ? { content: presetLabel, isHeaderCell: true }
+                : { content: ' \n ' }
+            );
+          }),
+          marginBottomPx: 14,
+        });
       });
     }
   }
 
-  // 3. 나의 생각으로 쓰고 성찰하기
-  if (data.writingReflectionSection.visible) {
+  // --------------------------------------------------------------------------
+  // Section 3: 나의 생각으로 쓰고 성찰하기 (all 또는 session3에 표시)
+  // --------------------------------------------------------------------------
+  if (sessionScope === 'session3') {
+    blocks.push({
+      type: 'prose_card',
+      id: 'rw-s3-bridge',
+      heading: '[1·2차시 활동 연결 안내]',
+      paragraphs: [
+        `주제: ${displayTitle}`,
+        `1·2차시 자료 탐색과 AI 교차 검증 결과를 종합하여, ${LESSON_MODE_LABELS[input.lessonMode]} 기준에 따라 최종 생각을 서술하고 자기 점검을 완료하세요.`,
+      ],
+      mutedStyle: true,
+      marginBottomPx: 12,
+    });
+  }
+
+  const includeWritingSection =
+    data.writingReflectionSection.visible &&
+    visibility.writingReflection &&
+    (sessionScope === 'all' || sessionScope === 'session3');
+
+  if (includeWritingSection) {
+    const writingRightLabel =
+      sessionScope === 'all' && sessionCount >= 3
+        ? `3차시 활동 · ${modeAdaptation.activityLabel}`
+        : modeAdaptation.activityLabel;
+
+    const writingGuide = modeAdaptation.writingPrompt || data.writingReflectionSection.writingPrompt;
+
     blocks.push({
       type: 'section_heading',
       id: `sec-${data.writingReflectionSection.id}`,
       sectionId: data.writingReflectionSection.id,
       title: data.writingReflectionSection.title,
-      rightLabel: data.writingReflectionSection.activityStructureLabel,
-      guideText: data.writingReflectionSection.writingPrompt,
+      rightLabel: writingRightLabel,
+      guideText:
+        diff >= 4
+          ? `${writingGuide} [심화 조건] 근거 출처와 예상되는 반대 의견 1가지에 대한 보완 방안을 함께 포함하세요.`
+          : writingGuide,
       keepWithNext: true,
       pageBreakBefore: data.writingReflectionSection.pageBreakBefore,
       marginBottomPx: 10,
     });
 
-    if (
+    const effectiveStarters =
       data.writingReflectionSection.sentenceStarters &&
       data.writingReflectionSection.sentenceStarters.length > 0
-    ) {
+        ? data.writingReflectionSection.sentenceStarters
+        : diff <= 2
+          ? [
+              `1) 내가 자료에서 찾은 가장 중요한 사실은 ______________________________________ 이다.`,
+              `2) AI에게 확인한 결과, 반드시 조심해야 할 점은 ______________________________________ 이다.`,
+              `3) 따라서 앞으로 나는 ______________________________________ 원칙을 실천하겠다.`,
+            ]
+          : undefined;
+
+    if (effectiveStarters && effectiveStarters.length > 0) {
       blocks.push({
         type: 'sentence_starters',
         id: 'rw-sentence-starters',
         title: '문장 완성 틀 (아래 빈칸을 채우며 생각을 정리해 보세요)',
-        lines: data.writingReflectionSection.sentenceStarters,
+        lines: effectiveStarters,
         marginBottomPx: 12,
       });
     }
 
-    data.writingReflectionSection.structuredTables?.forEach((st) => {
+    const tablesToRender =
+      sessionScope === 'all' && sessionCount === 1 && modeAdaptation.tables.length > 1
+        ? modeAdaptation.tables.slice(0, 1)
+        : modeAdaptation.tables;
+
+    tablesToRender.forEach((st) => {
       const colWidths =
         st.headers.length === 4
           ? ['22%', '20%', '38%', '20%']
           : st.headers.length === 3
-          ? ['24%', '36%', '40%']
-          : undefined;
+            ? ['24%', '36%', '40%']
+            : undefined;
 
       blocks.push({
         type: 'table_block',
@@ -430,17 +809,47 @@ export function buildReadingWorksheetBlocks(
       });
     });
 
+    if (sessionCount >= 3 || sessionScope === 'session3') {
+      blocks.push({
+        type: 'table_block',
+        id: 'rw-s3-peer-share',
+        sectionId: data.writingReflectionSection.id,
+        title: '3차시 확장 활동: 동료 의견 교류 및 보완 기록표',
+        subtitle: '친구 또는 다른 모둠의 결과물을 확인하고 배운 점과 보완할 점을 기록합니다.',
+        headers: ['확인 대상 (학생/모둠)', '인상 깊었던 근거 또는 아이디어', '내 결과물에 반영할 보완점'],
+        colWidths: ['24%', '38%', '38%'],
+        rows: [
+          [{ content: '공유 사례 ①', isHeaderCell: true }, { content: ' \n ' }, { content: ' \n ' }],
+          [{ content: '공유 사례 ②', isHeaderCell: true }, { content: ' \n ' }, { content: ' \n ' }],
+        ],
+        marginBottomPx: 12,
+      });
+    }
+
+    const linesCount =
+      sessionScope === 'all' && sessionCount === 1
+        ? Math.min(data.writingReflectionSection.writingLinesCount, 3)
+        : sessionCount >= 3
+          ? Math.max(data.writingReflectionSection.writingLinesCount, 5)
+          : data.writingReflectionSection.writingLinesCount;
+
     blocks.push({
       type: 'writing_box',
       id: 'rw-reflection-box',
       prompt: data.writingReflectionSection.reflectionPrompt,
-      linesCount: data.writingReflectionSection.writingLinesCount,
-      marginBottomPx: 18,
+      linesCount,
+      marginBottomPx: 16,
     });
   }
 
-  // 4. 오늘의 자기 점검
-  if (data.selfCheckSection.visible) {
+  // --------------------------------------------------------------------------
+  // Section 4: 오늘의 자기 점검 (all 또는 session3에 표시)
+  // --------------------------------------------------------------------------
+  if (
+    data.selfCheckSection.visible &&
+    visibility.selfCheck &&
+    (sessionScope === 'all' || sessionScope === 'session3')
+  ) {
     blocks.push({
       type: 'section_heading',
       id: `sec-${data.selfCheckSection.id}`,
@@ -469,8 +878,14 @@ export function buildReadingWorksheetBlocks(
     });
   }
 
-  // 5. 교사 피드백
-  if (data.teacherFeedbackSection.visible) {
+  // --------------------------------------------------------------------------
+  // Section 5: 교사 피드백 (all 또는 session3에 표시)
+  // --------------------------------------------------------------------------
+  if (
+    data.teacherFeedbackSection.visible &&
+    visibility.teacherFeedback &&
+    (sessionScope === 'all' || sessionScope === 'session3')
+  ) {
     blocks.push({
       type: 'section_heading',
       id: `sec-${data.teacherFeedbackSection.id}`,
@@ -500,6 +915,9 @@ export function buildVocationalProjectBlocks(
   options: ProjectBuildOptions
 ): DocBlock[] {
   const blocks: DocBlock[] = [];
+  const visibility = options.visibility ?? DEFAULT_PROJECT_VISIBILITY;
+  const diff = resolveDifficultyLevel(input);
+  const diffMeta = DIFFICULTY_DETAIL_LABELS[diff];
   const displayTitle = input.topic.trim() || data.documentTitle;
 
   blocks.push({
@@ -513,7 +931,7 @@ export function buildVocationalProjectBlocks(
   });
 
   // 1. 프로젝트 기본 정보
-  if (data.basicInfoSection.visible) {
+  if (data.basicInfoSection.visible && visibility.basicInfo) {
     blocks.push({
       type: 'section_heading',
       id: `sec-${data.basicInfoSection.id}`,
@@ -530,7 +948,8 @@ export function buildVocationalProjectBlocks(
       listItems: [
         `학교 / 학과 / 학년: ${input.schoolName || '인천비즈니스고등학교'} · ${input.department} · ${input.grade}`,
         `교과명 / 운영 차시: ${input.subject} · ${input.sessions}${input.sessionMinutes ? ` (${input.sessionMinutes})` : ''}`,
-        `수업 설계 조건: ${LESSON_MODE_LABELS[input.lessonMode]} · ${STUDENT_LEVEL_LABELS[input.studentLevel]} · AI ${AI_USAGE_LABELS[input.aiUsageLevel]}${input.teacherName ? ` · 설계 교사: ${input.teacherName}` : ''}`,
+        `수업 설계 조건: ${LESSON_MODE_LABELS[input.lessonMode]} · ${STUDENT_LEVEL_LABELS[input.studentLevel]} (${diffMeta.short}) · AI ${AI_USAGE_LABELS[input.aiUsageLevel]}${input.teacherName ? ` · 설계 교사: ${input.teacherName}` : ''}`,
+        `난이도 적용 안내: ${diffMeta.desc}`,
         `연계 직무 역할: ${data.basicInfoSection.targetJobRole}`,
         `핵심 직무 역량: ${data.basicInfoSection.ncsOrCoreCompetencies.join(' · ')}`,
       ],
@@ -539,8 +958,8 @@ export function buildVocationalProjectBlocks(
     });
   }
 
-  // 2. 프로젝트 개요 및 학습 목표
-  if (data.overviewSection.visible) {
+  // 2. 프로젝트 개요, 성취기준 및 학습 목표
+  if (data.overviewSection.visible && visibility.overview) {
     blocks.push({
       type: 'section_heading',
       id: `sec-${data.overviewSection.id}`,
@@ -559,13 +978,22 @@ export function buildVocationalProjectBlocks(
       marginBottomPx: 10,
     });
 
+    const objectiveParagraphs: string[] = [];
+    if (input.achievementStandard?.trim()) {
+      objectiveParagraphs.push(`[과목별 성취기준] ${input.achievementStandard.trim()}`);
+    }
+    if (input.objectives.trim()) {
+      objectiveParagraphs.push(`[교사 설정 중점 목표] ${input.objectives.trim()}`);
+    }
+    if (input.expectedMastery?.trim()) {
+      objectiveParagraphs.push(`[기대 학습목표 도달 정도] ${input.expectedMastery.trim()}`);
+    }
+
     blocks.push({
       type: 'prose_card',
       id: 'vp-overview-objectives',
-      heading: '핵심 학습 목표',
-      paragraphs: input.objectives.trim()
-        ? [`[교사 설정 중점 목표] ${input.objectives}`]
-        : undefined,
+      heading: '성취기준 및 핵심 학습 목표',
+      paragraphs: objectiveParagraphs.length > 0 ? objectiveParagraphs : undefined,
       listItems: data.overviewSection.learningObjectives,
       marginBottomPx: 10,
     });
@@ -573,15 +1001,18 @@ export function buildVocationalProjectBlocks(
     blocks.push({
       type: 'prose_card',
       id: 'vp-overview-emphasis',
-      heading: '수업 운영 강조 사항',
-      listItems: data.overviewSection.emphasisPoints,
+      heading: '수업 운영 강조 사항 및 수준별 지도',
+      listItems: [
+        ...data.overviewSection.emphasisPoints,
+        `세분화 난이도(${diffMeta.short}) 지도: ${diffMeta.desc}`,
+      ],
       mutedStyle: true,
       marginBottomPx: 16,
     });
   }
 
   // 3. 실무 상황 및 수행 과제
-  if (data.scenarioSection.visible) {
+  if (data.scenarioSection.visible && visibility.scenario) {
     blocks.push({
       type: 'section_heading',
       id: `sec-${data.scenarioSection.id}`,
@@ -592,14 +1023,19 @@ export function buildVocationalProjectBlocks(
       marginBottomPx: 8,
     });
 
+    const scenarioParagraphs = [
+      data.scenarioSection.practicalContext,
+      `학생 직무 역할 (${LESSON_MODE_LABELS[input.lessonMode]}): ${data.scenarioSection.studentRole}`,
+    ];
+    if (input.desiredTasks?.trim()) {
+      scenarioParagraphs.push(`[교사 지정 중점 수행과제] ${input.desiredTasks.trim()}`);
+    }
+
     blocks.push({
       type: 'prose_card',
       id: 'vp-scenario-context',
       heading: data.scenarioSection.scenarioTitle,
-      paragraphs: [
-        data.scenarioSection.practicalContext,
-        `학생 직무 역할: ${data.scenarioSection.studentRole}`,
-      ],
+      paragraphs: scenarioParagraphs,
       listTitle: '수행 조건 및 실무 제약',
       listItems: data.scenarioSection.workingConditions,
       mutedStyle: true,
@@ -623,12 +1059,13 @@ export function buildVocationalProjectBlocks(
   }
 
   // 4. 차시별 교수·학습 활동
-  if (data.sessionsSection.visible) {
+  if (data.sessionsSection.visible && visibility.sessions) {
     blocks.push({
       type: 'section_heading',
       id: `sec-${data.sessionsSection.id}`,
       sectionId: data.sessionsSection.id,
       title: data.sessionsSection.title,
+      rightLabel: `${input.sessions} · ${LESSON_MODE_LABELS[input.lessonMode]}`,
       keepWithNext: true,
       pageBreakBefore: data.sessionsSection.pageBreakBefore,
       marginBottomPx: 8,
@@ -639,7 +1076,7 @@ export function buildVocationalProjectBlocks(
         type: 'table_block',
         id: 'vp-sessions-table',
         sectionId: data.sessionsSection.id,
-        headers: ['차시', '학습 주제 및 내용', '학생 활동', '교사 지도·지원', '차시 산출물'],
+        headers: ['차시', '학습 주제 및 구체적 교육 내용', '단계별 학생 활동', '교사 지도·지원', '차시 산출물'],
         colWidths: ['10%', '22%', '30%', '24%', '14%'],
         rows: data.sessionsSection.sessions.map((ses) => [
           { content: ses.sessionLabel, subtext: ses.duration, isHeaderCell: true, align: 'center' },
@@ -669,7 +1106,7 @@ export function buildVocationalProjectBlocks(
   }
 
   // 5. 최종 산출물 및 제출 기준
-  if (data.deliverablesSection.visible) {
+  if (data.deliverablesSection.visible && visibility.deliverables) {
     blocks.push({
       type: 'section_heading',
       id: `sec-${data.deliverablesSection.id}`,
@@ -708,8 +1145,8 @@ export function buildVocationalProjectBlocks(
     });
   }
 
-  // 6. 프로젝트 평가 계획 (4수준 루브릭)
-  if (data.evaluationSection.visible) {
+  // 6. 프로젝트 평가 계획 (성취기준·성취수준·평가지표·4수준 루브릭)
+  if (data.evaluationSection.visible && visibility.evaluation) {
     blocks.push({
       type: 'section_heading',
       id: `sec-${data.evaluationSection.id}`,
@@ -720,22 +1157,65 @@ export function buildVocationalProjectBlocks(
       marginBottomPx: 8,
     });
 
+    const evalNoticeParagraphs = [
+      input.achievementStandard?.trim()
+        ? `연계 성취기준: ${input.achievementStandard.trim()}`
+        : undefined,
+      `평가 방법: ${data.evaluationSection.evaluationMethods.join(' · ')}`,
+      data.evaluationSection.schoolAlignmentNotice,
+    ].filter((p): p is string => Boolean(p));
+
     blocks.push({
       type: 'prose_card',
       id: 'vp-eval-notice',
-      paragraphs: [
-        `평가 방법: ${data.evaluationSection.evaluationMethods.join(' · ')}`,
-        data.evaluationSection.schoolAlignmentNotice,
-      ],
+      paragraphs: evalNoticeParagraphs,
       mutedStyle: true,
       keepWithNext: true,
-      marginBottomPx: 8,
+      marginBottomPx: 10,
     });
+
+    if (data.evaluationSection.achievementLevels && data.evaluationSection.achievementLevels.length > 0) {
+      blocks.push({
+        type: 'table_block',
+        id: 'vp-achievement-levels-table',
+        sectionId: data.evaluationSection.id,
+        title: '성취기준 연계 성취수준 기준',
+        headers: ['성취수준', '수업 내 도달 기준 설명'],
+        colWidths: ['22%', '78%'],
+        rows: data.evaluationSection.achievementLevels.map((lvl) => [
+          { content: lvl.level, isHeaderCell: true, align: 'center' },
+          { content: lvl.description },
+        ]),
+        marginBottomPx: 10,
+      });
+    }
+
+    if (
+      data.evaluationSection.evaluationIndicators &&
+      data.evaluationSection.evaluationIndicators.length > 0
+    ) {
+      blocks.push({
+        type: 'table_block',
+        id: 'vp-eval-indicators-table',
+        sectionId: data.evaluationSection.id,
+        title: '수행평가 핵심 평가지표 및 배점표',
+        headers: ['평가 영역', '구체적 평가지표', '평가 방법', '배점'],
+        colWidths: ['20%', '48%', '20%', '12%'],
+        rows: data.evaluationSection.evaluationIndicators.map((ind) => [
+          { content: ind.area, isHeaderCell: true },
+          { content: ind.indicator },
+          { content: ind.method, align: 'center' },
+          { content: ind.points, bold: true, align: 'center' },
+        ]),
+        marginBottomPx: 10,
+      });
+    }
 
     blocks.push({
       type: 'table_block',
       id: 'vp-rubric-table',
       sectionId: data.evaluationSection.id,
+      title: '4수준 수행평가 채점 루브릭',
       headers: ['평가 요소', '우수 (4)', '보통 이상 (3)', '기초 (2)', '미도달 (1)'],
       colWidths: ['16%', '21%', '21%', '21%', '21%'],
       rows: data.evaluationSection.rubric.map((row) => [
@@ -754,7 +1234,7 @@ export function buildVocationalProjectBlocks(
   }
 
   // 7. 실무 도구 활용 및 교사 지도 유의사항
-  if (data.guidanceSection.visible) {
+  if (data.guidanceSection.visible && visibility.guidance) {
     blocks.push({
       type: 'section_heading',
       id: `sec-${data.guidanceSection.id}`,
@@ -793,6 +1273,201 @@ export function buildVocationalProjectBlocks(
       listItems: data.guidanceSection.safetyAndEthicsPoints,
       footerNote: data.guidanceSection.facilityCheckNotice,
       memoText: input.teacherNotes.trim() || data.guidanceSection.teacherMemo,
+      marginBottomPx: 8,
+    });
+  }
+
+  return blocks;
+}
+
+export function buildVocationalStudentBriefBlocks(
+  input: CommonLessonInput,
+  data: VocationalProjectData,
+  visibility: ProjectSectionVisibility = DEFAULT_PROJECT_VISIBILITY
+): DocBlock[] {
+  const blocks: DocBlock[] = [];
+  const diff = resolveDifficultyLevel(input);
+  const diffMeta = DIFFICULTY_DETAIL_LABELS[diff];
+  const displayTitle = input.topic.trim() || data.documentTitle;
+
+  blocks.push({
+    type: 'doc_header',
+    id: 'vp-student-header',
+    schoolLine: `${input.schoolName || '인천비즈니스고등학교'} · ${input.department} · ${input.grade} · ${input.subject}`,
+    rightMeta: `학생용 프로젝트 안내문 · ${input.sessions}`,
+    title: `[학생 안내문] ${displayTitle}`,
+    keepWithNext: true,
+    marginBottomPx: 12,
+  });
+
+  const infoFields =
+    input.lessonMode === 'group'
+      ? ['학년 / 반', '모둠(팀)명', '학번', '성명']
+      : input.lessonMode === 'discussion'
+        ? ['학년 / 반', '토론 조 / 입장', '학번', '성명']
+        : ['학년 / 반', '학번', '성명'];
+
+  blocks.push({
+    type: 'student_info_table',
+    id: 'vp-student-info',
+    fields: infoFields,
+    keepWithNext: true,
+    marginBottomPx: 12,
+  });
+
+  const goalSummary = input.expectedMastery?.trim()
+    ? `${input.objectives}\n[이번 프로젝트 도달 기준] ${input.expectedMastery.trim()}`
+    : input.objectives;
+
+  blocks.push({
+    type: 'meta_callout',
+    id: 'vp-student-meta',
+    leftCondition: `${LESSON_MODE_LABELS[input.lessonMode]} · ${diffMeta.short} · ${input.sessions}`,
+    rightTeacher: input.teacherName ? `담당 교사: ${input.teacherName}` : undefined,
+    objectiveLabel: '[프로젝트 목표 및 기대 도달 수준]',
+    objectiveText: goalSummary,
+    marginBottomPx: 16,
+  });
+
+  // 1. 나의 실무 역할과 조건
+  if (visibility.scenario) {
+    blocks.push({
+      type: 'section_heading',
+      id: 'vp-stu-sec-scenario',
+      sectionId: 'stu-scenario',
+      title: '1. 실무 상황과 나의 역할',
+      guideText: data.scenarioSection.scenarioTitle,
+      keepWithNext: true,
+      marginBottomPx: 8,
+    });
+
+    const scenarioLines = [
+      data.scenarioSection.practicalContext,
+      `나의 직무 역할: ${data.scenarioSection.studentRole}`,
+    ];
+    if (input.desiredTasks?.trim()) {
+      scenarioLines.push(`[선생님이 강조하는 핵심 과제] ${input.desiredTasks.trim()}`);
+    }
+
+    blocks.push({
+      type: 'prose_card',
+      id: 'vp-stu-scenario-card',
+      paragraphs: scenarioLines,
+      listTitle: '꼭 지켜야 할 수행 조건',
+      listItems: data.scenarioSection.workingConditions,
+      mutedStyle: true,
+      marginBottomPx: 12,
+    });
+
+    blocks.push({
+      type: 'table_block',
+      id: 'vp-stu-tasks-table',
+      sectionId: 'stu-scenario',
+      title: '핵심 수행 과제 안내',
+      headers: ['과제', '수행 과제명', '해야 할 일', '제출 산출물'],
+      colWidths: ['12%', '24%', '42%', '22%'],
+      rows: data.scenarioSection.coreTasks.map((t) => [
+        { content: t.taskCode, bold: true },
+        { content: t.taskName, bold: true },
+        { content: t.description },
+        { content: t.deliverable },
+      ]),
+      marginBottomPx: 16,
+    });
+  }
+
+  // 2. 차시별 진행 일정 요약
+  if (visibility.sessions) {
+    blocks.push({
+      type: 'section_heading',
+      id: 'vp-stu-sec-sessions',
+      sectionId: 'stu-sessions',
+      title: '2. 차시별 진행 일정 및 확인 산출물',
+      keepWithNext: true,
+      marginBottomPx: 8,
+    });
+
+    blocks.push({
+      type: 'table_block',
+      id: 'vp-stu-sessions-table',
+      sectionId: 'stu-sessions',
+      headers: ['차시', '수업 주제 및 학생 활동 요약', '차시 확인 산출물'],
+      colWidths: ['12%', '62%', '26%'],
+      rows: data.sessionsSection.sessions.map((ses) => [
+        { content: ses.sessionLabel, subtext: ses.duration, isHeaderCell: true, align: 'center' },
+        { content: ses.title, subtext: ses.studentActivities[0] ?? ses.learningContent, bold: true },
+        { content: ses.sessionOutput },
+      ]),
+      marginBottomPx: 16,
+    });
+  }
+
+  // 3. 최종 제출 기준 및 평가 안내
+  if (visibility.deliverables || visibility.evaluation) {
+    blocks.push({
+      type: 'section_heading',
+      id: 'vp-stu-sec-submit',
+      sectionId: 'stu-submit',
+      title: '3. 최종 제출물 체크리스트 및 주요 평가 기준',
+      keepWithNext: true,
+      marginBottomPx: 8,
+    });
+
+    if (visibility.deliverables) {
+      blocks.push({
+        type: 'table_block',
+        id: 'vp-stu-deliverables-table',
+        sectionId: 'stu-submit',
+        headers: ['구분', '학생 제출 확인 사항'],
+        colWidths: ['24%', '76%'],
+        rows: [
+          [
+            { content: '최종 산출물', isHeaderCell: true },
+            { content: data.deliverablesSection.finalDeliverableName, bold: true },
+          ],
+          [
+            { content: '필수 제출 서류·파일', isHeaderCell: true },
+            { content: data.deliverablesSection.requiredComponents, isBulletList: true },
+          ],
+          [
+            { content: '제출 전 스스로 점검', isHeaderCell: true },
+            { content: [...data.deliverablesSection.submissionStandards, ...data.deliverablesSection.verificationItems], isBulletList: true },
+          ],
+        ],
+        marginBottomPx: 12,
+      });
+    }
+
+    if (visibility.evaluation) {
+      const indicators = data.evaluationSection.evaluationIndicators;
+      if (indicators && indicators.length > 0) {
+        blocks.push({
+          type: 'table_block',
+          id: 'vp-stu-eval-table',
+          sectionId: 'stu-submit',
+          title: '주요 평가 기준 및 배점 안내',
+          headers: ['평가 영역', '잘 받기 위한 핵심 포인트', '배점'],
+          colWidths: ['24%', '62%', '14%'],
+          rows: indicators.map((ind) => [
+            { content: ind.area, isHeaderCell: true },
+            { content: ind.indicator },
+            { content: ind.points, bold: true, align: 'center' },
+          ]),
+          marginBottomPx: 12,
+        });
+      }
+    }
+  }
+
+  if (visibility.guidance) {
+    blocks.push({
+      type: 'notice_box',
+      id: 'vp-stu-safety',
+      lines: [
+        { label: 'AI 활용 약속', text: data.guidanceSection.aiUsagePolicy },
+      ],
+      listTitle: '실습 안전·저작권·개인정보 유의사항',
+      listItems: data.guidanceSection.safetyAndEthicsPoints,
       marginBottomPx: 8,
     });
   }

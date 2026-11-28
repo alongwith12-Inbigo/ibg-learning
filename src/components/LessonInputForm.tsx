@@ -3,27 +3,42 @@ import { ChevronDown, ChevronUp, ShieldAlert } from 'lucide-react';
 import {
   AiUsageLevel,
   CommonLessonInput,
+  DIFFICULTY_DETAIL_LABELS,
+  DifficultyDetail,
   DocumentType,
   LessonMode,
+  ProjectSectionVisibility,
+  ReadingSectionVisibility,
   StudentLevel,
 } from '../types/document';
 import { SamplePreset } from '../data/sampleDocuments';
+import {
+  DEFAULT_PROJECT_VISIBILITY,
+  DEFAULT_READING_VISIBILITY,
+  resolveDifficultyLevel,
+} from '../utils/docBlocks';
 
 interface LessonInputFormProps {
   documentType: DocumentType;
   input: CommonLessonInput;
   presets: SamplePreset[];
   activePresetId: string;
+  readingVisibility: ReadingSectionVisibility;
+  projectVisibility: ProjectSectionVisibility;
   onChangeInput: (updated: CommonLessonInput) => void;
+  onChangeReadingVisibility: (updated: ReadingSectionVisibility) => void;
+  onChangeProjectVisibility: (updated: ProjectSectionVisibility) => void;
   onSelectPreset: (presetId: string) => void;
   onChangeDocumentType: (type: DocumentType) => void;
 }
 
-const STUDENT_LEVEL_OPTIONS: { value: StudentLevel; label: string; hint: string }[] = [
-  { value: 'basic', label: '기초', hint: '짧은 문장 · 단계별 안내 · 문장 완성 틀' },
-  { value: 'standard', label: '보통', hint: '개념과 사례 균형 · 질문 생성 · 근거 설명' },
-  { value: 'advanced', label: '심화', hint: '복수 자료 비교 · 상충 근거 평가 · 대안 제안' },
+const STUDENT_LEVEL_OPTIONS: { value: StudentLevel; label: string; defaultDifficulty: DifficultyDetail }[] = [
+  { value: 'basic', label: '기초', defaultDifficulty: 2 },
+  { value: 'standard', label: '보통', defaultDifficulty: 3 },
+  { value: 'advanced', label: '심화', defaultDifficulty: 5 },
 ];
+
+const DIFFICULTY_STEPS: DifficultyDetail[] = [1, 2, 3, 4, 5];
 
 const LESSON_MODE_OPTIONS: { value: LessonMode; label: string; hint: string }[] = [
   { value: 'individual', label: '개별탐구형', hint: '개인 질문 설정 · 개인 탐구 기록 · 자기 결론' },
@@ -38,16 +53,45 @@ const AI_USAGE_OPTIONS: { value: AiUsageLevel; label: string }[] = [
 
 const GRADE_OPTIONS = ['1학년', '2학년', '3학년', '전학년/선택'];
 
+const READING_QUICK_SESSIONS = ['1차시 (50분)', '2차시 (100분)', '3차시 (150분)'];
+const PROJECT_QUICK_SESSIONS = ['2차시 (100분)', '4차시 (200분)', '6차시 (300분)', '8차시 (400분)'];
+
+const READING_VISIBILITY_OPTIONS: { key: keyof ReadingSectionVisibility; label: string; desc: string }[] = [
+  { key: 'materials', label: '읽기 자료 본문', desc: '사례·개념 제시문' },
+  { key: 'materialExtras', label: '핵심 용어·비교표', desc: '용어 풀이 및 비교 박스' },
+  { key: 'exploreQuestions', label: '탐색 질문지', desc: '핵심 파악 문항 및 답안칸' },
+  { key: 'aiInquiry', label: 'AI 탐구·검증 활동', desc: 'AI 질의 및 신뢰성 검증표' },
+  { key: 'promptExamples', label: 'AI 프롬프트 예시문', desc: '질문 작성 참고 예시' },
+  { key: 'writingReflection', label: '쓰기·성찰 활동', desc: '유형별 표 및 성찰 쓰기' },
+  { key: 'selfCheck', label: '자기 점검표', desc: '학생 성취도 체크리스트' },
+  { key: 'teacherFeedback', label: '교사 피드백란', desc: '지도 확인 및 평가 코멘트' },
+];
+
+const PROJECT_VISIBILITY_OPTIONS: { key: keyof ProjectSectionVisibility; label: string; desc: string }[] = [
+  { key: 'basicInfo', label: '1. 기본 정보', desc: '직무·역량·수업 조건' },
+  { key: 'overview', label: '2. 개요·성취기준·목표', desc: '성취기준 및 도달 기준' },
+  { key: 'scenario', label: '3. 실무 상황·과제', desc: '시나리오 및 핵심 TASK' },
+  { key: 'sessions', label: '4. 차시별 활동', desc: '구체적 차시별 교수·학습' },
+  { key: 'deliverables', label: '5. 최종 산출물 기준', desc: '제출 형식 및 품질 점검' },
+  { key: 'evaluation', label: '6. 성취수준·평가지표·루브릭', desc: '평가지표 및 4수준 채점표' },
+  { key: 'guidance', label: '7. 실무 도구·안전 지도', desc: '장비·저작권·안전 유의사항' },
+];
+
 export const LessonInputForm: React.FC<LessonInputFormProps> = ({
   documentType,
   input,
   presets,
   activePresetId,
+  readingVisibility,
+  projectVisibility,
   onChangeInput,
+  onChangeReadingVisibility,
+  onChangeProjectVisibility,
   onSelectPreset,
   onChangeDocumentType,
 }) => {
   const [showAdvancedFields, setShowAdvancedFields] = useState(false);
+  const [showSelectiveFields, setShowSelectiveFields] = useState(false);
 
   const updateField = <K extends keyof CommonLessonInput>(
     key: K,
@@ -56,10 +100,34 @@ export const LessonInputForm: React.FC<LessonInputFormProps> = ({
     onChangeInput({ ...input, [key]: value });
   };
 
-  const selectedLevelHint =
-    STUDENT_LEVEL_OPTIONS.find((o) => o.value === input.studentLevel)?.hint ?? '';
+  const currentDifficulty = resolveDifficultyLevel(input);
+
+  const handleSelectStudentLevel = (level: StudentLevel, defaultDifficulty: DifficultyDetail) => {
+    onChangeInput({
+      ...input,
+      studentLevel: level,
+      difficultyLevel: defaultDifficulty,
+    });
+  };
+
+  const handleSelectDifficulty = (step: DifficultyDetail) => {
+    const mappedLevel: StudentLevel =
+      step <= 2 ? 'basic' : step === 3 ? 'standard' : 'advanced';
+    onChangeInput({
+      ...input,
+      studentLevel: mappedLevel,
+      difficultyLevel: step,
+    });
+  };
+
   const selectedModeHint =
     LESSON_MODE_OPTIONS.find((o) => o.value === input.lessonMode)?.hint ?? '';
+
+  const quickSessions =
+    documentType === 'reading_worksheet' ? READING_QUICK_SESSIONS : PROJECT_QUICK_SESSIONS;
+
+  const activeReadingCount = Object.values(readingVisibility).filter(Boolean).length;
+  const activeProjectCount = Object.values(projectVisibility).filter(Boolean).length;
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
@@ -68,7 +136,7 @@ export const LessonInputForm: React.FC<LessonInputFormProps> = ({
         <div>
           <h2 className="text-base font-bold text-slate-900">수업 정보 입력</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            입력한 기본 정보는 오른쪽 A4 문서 양식에 실시간 반영됩니다.
+            입력·조절한 조건은 오른쪽 A4 문서 양식에 실시간 반영됩니다.
           </p>
         </div>
         <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0">
@@ -97,11 +165,11 @@ export const LessonInputForm: React.FC<LessonInputFormProps> = ({
         </div>
       </div>
 
-      {/* Preset Sample Selector for Stage 1 Testing */}
+      {/* Preset Sample Selector */}
       <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
         <div className="flex items-center justify-between gap-2 mb-2">
           <span className="text-xs font-semibold text-slate-700">
-            샘플 테스트 데이터 전환 (1단계 양식 검증용)
+            교과별 샘플 양식 불러오기
           </span>
           <span className="text-[11px] text-slate-500">
             수준·수업유형·차시별 구조 비교
@@ -209,10 +277,32 @@ export const LessonInputForm: React.FC<LessonInputFormProps> = ({
               type="text"
               value={input.sessions}
               onChange={(e) => updateField('sessions', e.target.value)}
-              placeholder="예: 2차시, 4차시"
+              placeholder="예: 2차시 (100분)"
               className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#1E3A5F]"
             />
           </div>
+        </div>
+
+        {/* Quick Session Chips */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] text-slate-500 mr-1 whitespace-nowrap">차시 빠른 선택:</span>
+          {quickSessions.map((sesLabel) => {
+            const isSelected = input.sessions.trim() === sesLabel;
+            return (
+              <button
+                key={sesLabel}
+                type="button"
+                onClick={() => updateField('sessions', sesLabel)}
+                className={`px-2.5 py-1 text-[11px] rounded-md border transition-colors cursor-pointer whitespace-nowrap ${
+                  isSelected
+                    ? 'bg-[#1E3A5F] text-white border-[#1E3A5F] font-medium'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                {sesLabel.split(' ')[0]}
+              </button>
+            );
+          })}
         </div>
 
         <div>
@@ -233,19 +323,24 @@ export const LessonInputForm: React.FC<LessonInputFormProps> = ({
       {/* Section 2: 수업 설계 조건 */}
       <fieldset className="space-y-4 pt-4 border-t border-slate-200">
         <legend className="text-xs font-semibold text-[#1E3A5F] tracking-wide mb-1">
-          02. 학생 수준 및 수업 유형 설계 조건
+          02. 학생 수준(난이도 세분화) 및 수업 유형
         </legend>
 
-        {/* 학생 수준 */}
+        {/* 학생 수준 + 5단계 세분화 */}
         <div>
-          <span className="block text-xs font-medium text-slate-700 mb-1.5">학생 수준</span>
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-xs font-medium text-slate-700">학생 수준</span>
+            <span className="text-[11px] font-semibold text-[#1E3A5F]">
+              {DIFFICULTY_DETAIL_LABELS[currentDifficulty].short}
+            </span>
+          </div>
           <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-lg">
             {STUDENT_LEVEL_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
-                onClick={() => updateField('studentLevel', opt.value)}
-                className={`py-2 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                onClick={() => handleSelectStudentLevel(opt.value, opt.defaultDifficulty)}
+                className={`py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                   input.studentLevel === opt.value
                     ? 'bg-white text-[#1E3A5F] font-semibold shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -255,7 +350,31 @@ export const LessonInputForm: React.FC<LessonInputFormProps> = ({
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-slate-500 mt-1.5">{selectedLevelHint}</p>
+
+          <div className="mt-2">
+            <span className="block text-[11px] text-slate-500 mb-1">
+              세부 난이도 조절 (1단계 기초지원 ~ 5단계 심화확장)
+            </span>
+            <div className="grid grid-cols-5 gap-1 p-1 bg-slate-100 rounded-lg">
+              {DIFFICULTY_STEPS.map((step) => (
+                <button
+                  key={step}
+                  type="button"
+                  onClick={() => handleSelectDifficulty(step)}
+                  className={`py-1.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                    currentDifficulty === step
+                      ? 'bg-white text-[#1E3A5F] font-semibold shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {step}단계
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-1.5">
+              {DIFFICULTY_DETAIL_LABELS[currentDifficulty].desc}
+            </p>
+          </div>
         </div>
 
         {/* 수업 유형 */}
@@ -302,11 +421,27 @@ export const LessonInputForm: React.FC<LessonInputFormProps> = ({
         </div>
       </fieldset>
 
-      {/* Section 3: 수업 목표 및 요청사항 */}
+      {/* Section 3: 수업 목표, 성취기준, 수행과제 및 교사 요청사항 */}
       <fieldset className="space-y-3.5 pt-4 border-t border-slate-200">
         <legend className="text-xs font-semibold text-[#1E3A5F] tracking-wide mb-1">
-          03. 수업 목표 및 교사 요청 사항
+          03. 성취기준 · 수업 목표 · 수행과제
         </legend>
+
+        {documentType === 'vocational_project' && (
+          <div>
+            <label htmlFor="achievementStandard" className="block text-xs font-medium text-slate-700 mb-1">
+              과목별 성취기준
+            </label>
+            <textarea
+              id="achievementStandard"
+              rows={2}
+              value={input.achievementStandard ?? ''}
+              onChange={(e) => updateField('achievementStandard', e.target.value)}
+              placeholder="예: [12영제02-01] 영상 콘텐츠의 제작 목적과 대상을 분석하여 기획안을 작성하고 홍보용 영상물을 제작할 수 있다."
+              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#1E3A5F] leading-relaxed"
+            />
+          </div>
+        )}
 
         <div>
           <label htmlFor="objectives" className="block text-xs font-medium text-slate-700 mb-1">
@@ -322,6 +457,38 @@ export const LessonInputForm: React.FC<LessonInputFormProps> = ({
           />
         </div>
 
+        {documentType === 'vocational_project' && (
+          <>
+            <div>
+              <label htmlFor="expectedMastery" className="block text-xs font-medium text-slate-700 mb-1">
+                교사 기대 학습목표 도달 정도
+              </label>
+              <textarea
+                id="expectedMastery"
+                rows={2}
+                value={input.expectedMastery ?? ''}
+                onChange={(e) => updateField('expectedMastery', e.target.value)}
+                placeholder="예: 전 학생이 9:16 세로형 60초 영상과 저작권 체크리스트를 기한 내 완성(보통 이상 85% 도달)"
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#1E3A5F] leading-relaxed"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="desiredTasks" className="block text-xs font-medium text-slate-700 mb-1">
+                실행하고자 하는 수행과제 (교사 지정)
+              </label>
+              <textarea
+                id="desiredTasks"
+                rows={2}
+                value={input.desiredTasks ?? ''}
+                onChange={(e) => updateField('desiredTasks', e.target.value)}
+                placeholder="예: ① 8컷 스토리보드 작성 → ② 12컷 이상 촬영 → ③ AI 자막 검수 및 최종 MP4 제출"
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#1E3A5F] leading-relaxed"
+              />
+            </div>
+          </>
+        )}
+
         <div>
           <label htmlFor="teacherNotes" className="block text-xs font-medium text-slate-700 mb-1">
             교사가 추가로 요청할 사항
@@ -336,6 +503,97 @@ export const LessonInputForm: React.FC<LessonInputFormProps> = ({
           />
         </div>
       </fieldset>
+
+      {/* Expandable Selective Inclusion Controls */}
+      <div className="pt-2 border-t border-slate-200">
+        <button
+          type="button"
+          onClick={() => setShowSelectiveFields((prev) => !prev)}
+          className="w-full flex items-center justify-between py-2 text-xs font-semibold text-slate-700 hover:text-slate-900 cursor-pointer"
+        >
+          <span>
+            포함 항목 선택 ({documentType === 'reading_worksheet' ? `${activeReadingCount}/8` : `${activeProjectCount}/7`} 항목 선택됨)
+          </span>
+          {showSelectiveFields ? (
+            <ChevronUp className="w-4 h-4 text-slate-500" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-500" aria-hidden="true" />
+          )}
+        </button>
+
+        {showSelectiveFields && (
+          <div className="mt-2 p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-slate-600">
+                수업 목적에 맞게 예시문·학습자료·세부 영역을 선택적으로 구성합니다.
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  documentType === 'reading_worksheet'
+                    ? onChangeReadingVisibility(DEFAULT_READING_VISIBILITY)
+                    : onChangeProjectVisibility(DEFAULT_PROJECT_VISIBILITY)
+                }
+                className="text-[11px] font-semibold text-[#1E3A5F] hover:underline cursor-pointer whitespace-nowrap ml-2"
+              >
+                전체 선택
+              </button>
+            </div>
+
+            {documentType === 'reading_worksheet' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {READING_VISIBILITY_OPTIONS.map((item) => (
+                  <label
+                    key={item.key}
+                    className="flex items-start gap-2 p-2 bg-white border border-slate-200 rounded-md cursor-pointer hover:border-slate-300"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={readingVisibility[item.key]}
+                      onChange={(e) =>
+                        onChangeReadingVisibility({
+                          ...readingVisibility,
+                          [item.key]: e.target.checked,
+                        })
+                      }
+                      className="mt-0.5 accent-[#1E3A5F]"
+                    />
+                    <span className="leading-tight">
+                      <span className="block text-xs font-medium text-slate-800">{item.label}</span>
+                      <span className="block text-[10px] text-slate-500 mt-0.5">{item.desc}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {PROJECT_VISIBILITY_OPTIONS.map((item) => (
+                  <label
+                    key={item.key}
+                    className="flex items-start gap-2 p-2 bg-white border border-slate-200 rounded-md cursor-pointer hover:border-slate-300"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={projectVisibility[item.key]}
+                      onChange={(e) =>
+                        onChangeProjectVisibility({
+                          ...projectVisibility,
+                          [item.key]: e.target.checked,
+                        })
+                      }
+                      className="mt-0.5 accent-[#1E3A5F]"
+                    />
+                    <span className="leading-tight">
+                      <span className="block text-xs font-medium text-slate-800">{item.label}</span>
+                      <span className="block text-[10px] text-slate-500 mt-0.5">{item.desc}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Expandable Optional Details */}
       <div className="pt-2 border-t border-slate-200">

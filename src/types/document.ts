@@ -2,6 +2,8 @@ export type DocumentType = 'reading_worksheet' | 'vocational_project';
 
 export type StudentLevel = 'basic' | 'standard' | 'advanced';
 
+export type DifficultyDetail = 1 | 2 | 3 | 4 | 5;
+
 export type LessonMode = 'individual' | 'group' | 'discussion';
 
 export type AiUsageLevel = 'basic' | 'active';
@@ -10,6 +12,31 @@ export type AppStep = 'select' | 'workspace';
 
 export type WorkspaceLayoutMode = 'split' | 'form' | 'preview';
 
+export type SessionScope = 'all' | 'session1' | 'session2' | 'session3';
+
+export type ProjectOutputTarget = 'teacher_plan' | 'student_brief';
+
+export interface ReadingSectionVisibility {
+  materials: boolean;
+  materialExtras: boolean;
+  exploreQuestions: boolean;
+  aiInquiry: boolean;
+  promptExamples: boolean;
+  writingReflection: boolean;
+  selfCheck: boolean;
+  teacherFeedback: boolean;
+}
+
+export interface ProjectSectionVisibility {
+  basicInfo: boolean;
+  overview: boolean;
+  scenario: boolean;
+  sessions: boolean;
+  deliverables: boolean;
+  evaluation: boolean;
+  guidance: boolean;
+}
+
 export interface CommonLessonInput {
   schoolName: string;
   department: string;
@@ -17,11 +44,16 @@ export interface CommonLessonInput {
   grade: string;
   topic: string;
   studentLevel: StudentLevel;
+  difficultyLevel?: DifficultyDetail;
   lessonMode: LessonMode;
   sessions: string;
   objectives: string;
   aiUsageLevel: AiUsageLevel;
   teacherNotes: string;
+  // 교사 피드백 반영: 과목 성취기준, 목표 도달 수준, 지정 수행과제
+  achievementStandard?: string;
+  expectedMastery?: string;
+  desiredTasks?: string;
   // Extensible fields for future phases & detailed customization
   teacherName: string;
   sessionMinutes: string;
@@ -221,6 +253,14 @@ export interface VocationalProjectData {
     schoolAlignmentNotice: string;
     evaluationMethods: string[];
     landscapeRecommended: boolean;
+    achievementLevels?: { level: string; description: string }[];
+    evaluationIndicators?: {
+      id: string;
+      area: string;
+      indicator: string;
+      method: string;
+      points: string;
+    }[];
     rubric: RubricRow[];
   };
   guidanceSection: SectionLayoutMeta & {
@@ -280,6 +320,14 @@ export const STUDENT_LEVEL_LABELS: Record<StudentLevel, string> = {
   basic: '기초 수준',
   standard: '보통 수준',
   advanced: '심화 수준',
+};
+
+export const DIFFICULTY_DETAIL_LABELS: Record<DifficultyDetail, { short: string; desc: string }> = {
+  1: { short: '1단계 (집중 지원)', desc: '쉬운 어휘 · 빈칸 채우기 · 문장 완성 틀 중심' },
+  2: { short: '2단계 (기초)', desc: '단계별 힌트 · 핵심 용어 풀이 · 짧은 서술' },
+  3: { short: '3단계 (표준)', desc: '개념·사례 균형 · 스스로 질문 생성 · 근거 제시' },
+  4: { short: '4단계 (응용)', desc: '복수 사례 비교 · 대안 탐색 · 논리적 정당화' },
+  5: { short: '5단계 (심화)', desc: '상충 근거 비판 · AI 반론 검증 · 확장 탐구' },
 };
 
 export const LESSON_MODE_LABELS: Record<LessonMode, string> = {

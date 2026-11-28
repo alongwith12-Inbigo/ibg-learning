@@ -1,6 +1,11 @@
 import React from 'react';
 import { Printer, ZoomIn, ZoomOut, Columns2, PanelLeft, Maximize2 } from 'lucide-react';
-import { DocumentType, WorkspaceLayoutMode } from '../../types/document';
+import {
+  DocumentType,
+  ProjectOutputTarget,
+  SessionScope,
+  WorkspaceLayoutMode,
+} from '../../types/document';
 import { DocOrientation } from '../../utils/docBlocks';
 
 interface A4DocumentShellProps {
@@ -12,10 +17,14 @@ interface A4DocumentShellProps {
   orientation: DocOrientation;
   onChangeOrientation: (orientation: DocOrientation) => void;
   pageCount: number;
-  // Reading worksheet option
+  // Reading worksheet options
   includeTeacherNotes: boolean;
   onChangeIncludeTeacherNotes: (value: boolean) => void;
-  // Vocational project option
+  sessionScope: SessionScope;
+  onChangeSessionScope: (scope: SessionScope) => void;
+  // Vocational project options
+  projectOutputTarget: ProjectOutputTarget;
+  onChangeProjectOutputTarget: (target: ProjectOutputTarget) => void;
   sessionLayout: 'auto' | 'table' | 'cards';
   onChangeSessionLayout: (layout: 'auto' | 'table' | 'cards') => void;
   onPrint: () => void;
@@ -30,6 +39,13 @@ const ZOOM_STEPS = [
   { value: 1, label: '100%' },
 ];
 
+const SESSION_SCOPE_OPTIONS: { value: SessionScope; label: string }[] = [
+  { value: 'all', label: '전체 통합' },
+  { value: 'session1', label: '1차시' },
+  { value: 'session2', label: '2차시' },
+  { value: 'session3', label: '3차시' },
+];
+
 export const A4DocumentShell: React.FC<A4DocumentShellProps> = ({
   documentType,
   zoom,
@@ -41,6 +57,10 @@ export const A4DocumentShell: React.FC<A4DocumentShellProps> = ({
   pageCount,
   includeTeacherNotes,
   onChangeIncludeTeacherNotes,
+  sessionScope,
+  onChangeSessionScope,
+  projectOutputTarget,
+  onChangeProjectOutputTarget,
   sessionLayout,
   onChangeSessionLayout,
   onPrint,
@@ -172,72 +192,126 @@ export const A4DocumentShell: React.FC<A4DocumentShellProps> = ({
 
             {/* Document-specific print distinction */}
             {documentType === 'reading_worksheet' ? (
-              <div className="flex items-center gap-1.5">
-                <span className="text-slate-500 whitespace-nowrap">출력 대상:</span>
-                <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md">
-                  <button
-                    type="button"
-                    onClick={() => onChangeIncludeTeacherNotes(false)}
-                    className={`px-2.5 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                      !includeTeacherNotes
-                        ? 'bg-white text-[#1E3A5F] shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    학생 배부용
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onChangeIncludeTeacherNotes(true)}
-                    className={`px-2.5 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                      includeTeacherNotes
-                        ? 'bg-white text-[#1E3A5F] shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    교사 참고용 (안내 포함)
-                  </button>
+              <>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-500 whitespace-nowrap">차시별 제작:</span>
+                  <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md">
+                    {SESSION_SCOPE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => onChangeSessionScope(opt.value)}
+                        className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          sessionScope === opt.value
+                            ? 'bg-white text-[#1E3A5F] shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-500 whitespace-nowrap">출력 대상:</span>
+                  <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md">
+                    <button
+                      type="button"
+                      onClick={() => onChangeIncludeTeacherNotes(false)}
+                      className={`px-2.5 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        !includeTeacherNotes
+                          ? 'bg-white text-[#1E3A5F] shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      학생 배부용
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onChangeIncludeTeacherNotes(true)}
+                      className={`px-2.5 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        includeTeacherNotes
+                          ? 'bg-white text-[#1E3A5F] shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      교사 참고용
+                    </button>
+                  </div>
+                </div>
+              </>
             ) : (
-              <div className="flex items-center gap-1.5">
-                <span className="text-slate-500 whitespace-nowrap">차시 활동 배치:</span>
-                <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md">
-                  <button
-                    type="button"
-                    onClick={() => onChangeSessionLayout('auto')}
-                    className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                      sessionLayout === 'auto'
-                        ? 'bg-white text-[#1E3A5F] shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    자동
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onChangeSessionLayout('table')}
-                    className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                      sessionLayout === 'table'
-                        ? 'bg-white text-[#1E3A5F] shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    표 형식
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onChangeSessionLayout('cards')}
-                    className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                      sessionLayout === 'cards'
-                        ? 'bg-white text-[#1E3A5F] shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    차시 구획형
-                  </button>
+              <>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-500 whitespace-nowrap">출력 대상:</span>
+                  <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md">
+                    <button
+                      type="button"
+                      onClick={() => onChangeProjectOutputTarget('teacher_plan')}
+                      className={`px-2.5 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        projectOutputTarget === 'teacher_plan'
+                          ? 'bg-white text-[#1E3A5F] shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      교사용 설계서
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onChangeProjectOutputTarget('student_brief')}
+                      className={`px-2.5 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        projectOutputTarget === 'student_brief'
+                          ? 'bg-white text-[#1E3A5F] shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      학생용 안내문
+                    </button>
+                  </div>
                 </div>
-              </div>
+
+                {projectOutputTarget === 'teacher_plan' && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-500 whitespace-nowrap">차시 활동 배치:</span>
+                    <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md">
+                      <button
+                        type="button"
+                        onClick={() => onChangeSessionLayout('auto')}
+                        className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          sessionLayout === 'auto'
+                            ? 'bg-white text-[#1E3A5F] shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        자동
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onChangeSessionLayout('table')}
+                        className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          sessionLayout === 'table'
+                            ? 'bg-white text-[#1E3A5F] shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        표 형식
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onChangeSessionLayout('cards')}
+                        className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          sessionLayout === 'cards'
+                            ? 'bg-white text-[#1E3A5F] shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        차시 구획형
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
 

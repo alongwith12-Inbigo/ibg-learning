@@ -116,7 +116,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
             </span>
             {block.rightTeacher && <span>{block.rightTeacher}</span>}
           </div>
-          <p className="text-slate-800 leading-[1.58]">
+          <p className="text-slate-800 leading-[1.58] whitespace-pre-line">
             <strong className="text-[#1E3A5F] mr-1.5">{block.objectiveLabel}</strong>
             {block.objectiveText}
           </p>

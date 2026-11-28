@@ -3,10 +3,18 @@ import {
   CommonLessonInput,
   DocumentType,
   LessonDocumentPayload,
+  ProjectOutputTarget,
+  ProjectSectionVisibility,
+  ReadingSectionVisibility,
+  SessionScope,
   WorkspaceLayoutMode,
 } from '../types/document';
 import { SamplePreset } from '../data/sampleDocuments';
-import { DocOrientation } from '../utils/docBlocks';
+import {
+  DEFAULT_PROJECT_VISIBILITY,
+  DEFAULT_READING_VISIBILITY,
+  DocOrientation,
+} from '../utils/docBlocks';
 import { LessonInputForm } from './LessonInputForm';
 import { A4DocumentShell } from './preview/A4DocumentShell';
 import { ReadingWorksheetPreview } from './preview/ReadingWorksheetPreview';
@@ -43,12 +51,23 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   );
   const [pageCount, setPageCount] = useState<number>(1);
   const [includeTeacherNotes, setIncludeTeacherNotes] = useState<boolean>(false);
+  const [sessionScope, setSessionScope] = useState<SessionScope>('all');
+  const [projectOutputTarget, setProjectOutputTarget] =
+    useState<ProjectOutputTarget>('teacher_plan');
   const [sessionLayout, setSessionLayout] = useState<'auto' | 'table' | 'cards'>('auto');
+  const [readingVisibility, setReadingVisibility] = useState<ReadingSectionVisibility>(
+    DEFAULT_READING_VISIBILITY
+  );
+  const [projectVisibility, setProjectVisibility] = useState<ProjectSectionVisibility>(
+    DEFAULT_PROJECT_VISIBILITY
+  );
 
-  // 프리셋이나 문서 유형이 바뀔 때 용지 방향·배치 옵션을 기본값으로 깔끔하게 초기화
+  // 프리셋이나 문서 유형이 바뀔 때 용지 방향·배치·차시 옵션을 기본값으로 초기화
   useEffect(() => {
     setOrientation(activeDocument.layoutOptions?.orientation ?? 'portrait');
     setSessionLayout('auto');
+    setSessionScope('all');
+    setProjectOutputTarget('teacher_plan');
   }, [activeDocument.id, activeDocument.layoutOptions?.orientation]);
 
   const showForm = layoutMode === 'split' || layoutMode === 'form';
@@ -80,7 +99,11 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               input={activeDocument.input}
               presets={presets}
               activePresetId={activePresetId}
+              readingVisibility={readingVisibility}
+              projectVisibility={projectVisibility}
               onChangeInput={onChangeInput}
+              onChangeReadingVisibility={setReadingVisibility}
+              onChangeProjectVisibility={setProjectVisibility}
               onSelectPreset={onSelectPreset}
               onChangeDocumentType={onChangeDocumentType}
             />
@@ -113,6 +136,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               pageCount={pageCount}
               includeTeacherNotes={includeTeacherNotes}
               onChangeIncludeTeacherNotes={setIncludeTeacherNotes}
+              sessionScope={sessionScope}
+              onChangeSessionScope={setSessionScope}
+              projectOutputTarget={projectOutputTarget}
+              onChangeProjectOutputTarget={setProjectOutputTarget}
               sessionLayout={sessionLayout}
               onChangeSessionLayout={setSessionLayout}
               onPrint={onPrint}
@@ -125,6 +152,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   data={activeDocument.readingWorksheet}
                   orientation={orientation}
                   includeTeacherNotes={includeTeacherNotes}
+                  sessionScope={sessionScope}
+                  visibility={readingVisibility}
                   onPageCountChange={setPageCount}
                 />
               ) : null}
@@ -135,6 +164,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   input={activeDocument.input}
                   data={activeDocument.vocationalProject}
                   orientation={orientation}
+                  outputTarget={projectOutputTarget}
+                  visibility={projectVisibility}
                   sessionLayoutOverride={sessionLayout}
                   onPageCountChange={setPageCount}
                 />

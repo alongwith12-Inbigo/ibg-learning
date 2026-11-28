@@ -24,6 +24,7 @@ export const READING_WORKSHEET_PRESETS: SamplePreset[] = [
         grade: '1학년',
         topic: 'SNS 바이럴 마케팅과 그린워싱(친환경 위장술) 판별하기',
         studentLevel: 'standard',
+        difficultyLevel: 3,
         lessonMode: 'group',
         sessions: '2차시 (100분)',
         objectives:
@@ -104,19 +105,19 @@ export const READING_WORKSHEET_PRESETS: SamplePreset[] = [
             {
               id: 'q-1',
               number: 1,
-              instruction: '모둠원과 자료를 나누어 읽은 뒤 핵심 문제를 정리하세요.',
+              instruction: '[자료 1] 본문에서 광고 문구와 실제 조건이 충돌하는 부분을 찾아 표에 작성하세요.',
               promptQuestion:
-                '[자료 1]의 A사 광고에서 소비자가 오해하기 쉬운 표현을 2가지 이상 찾고, 실제 사실과 다른 이유를 정리해 봅시다.',
+                '[자료 1]의 A사 광고에서 소비자를 오인하게 만드는 핵심 표현 2가지("100% 자연 유래 생분해", "일반 쓰레기 배출 시 수개월 내 분해")를 인용하고, 실제 몸체 재질(PLA·PP 혼합) 및 분해 조건(58℃ 이상 산업 퇴비화)과 어떻게 다른지 정리하시오.',
               spaceType: 'table',
-              tableColumns: ['광고 속 표현 또는 연출', '실제 제품·환경 조건과의 차이', '소비자에게 미치는 영향'],
+              tableColumns: ['광고 속 표현 (원문 인용)', '실제 제품 재질·분해 조건과의 차이', '소비자 피해 또는 오인 위험'],
               emptyRowCount: 2,
             },
             {
               id: 'q-2',
               number: 2,
-              instruction: '자료 비교를 바탕으로 모둠 토의 질문을 만들어 보세요.',
+              instruction: '[자료 2]의 "책임 있는 정보 제공 표현" 3가지 기준을 바탕으로 구체적인 검증 질문을 만드세요.',
               promptQuestion:
-                '우리 모둠이 실제 SNS나 쇼핑몰에서 본 홍보 문구 중 "그린워싱인지 확인해 보고 싶은 사례"는 무엇인가요? 탐구하고 싶은 질문을 1가지 작성해 봅시다.',
+                '최근 SNS나 쇼핑몰에서 본 친환경 광고 문구 1가지를 적고, [자료 2]의 기준(원료 비중·인증 기관명·분리배출 방법 중 1가지 이상)을 적용해 "이 표현이 사실인지 확인하기 위한 구체적 질문" 1가지를 작성하시오.',
               spaceType: 'lines',
               linesCount: 3,
             },
@@ -243,6 +244,7 @@ export const READING_WORKSHEET_PRESETS: SamplePreset[] = [
         grade: '1학년',
         topic: '사회초년생을 위한 현명한 체크카드와 신용카드 활용법',
         studentLevel: 'basic',
+        difficultyLevel: 2,
         lessonMode: 'individual',
         sessions: '1차시 (50분)',
         objectives:
@@ -290,9 +292,10 @@ export const READING_WORKSHEET_PRESETS: SamplePreset[] = [
             {
               id: 'qb-1',
               number: 1,
-              instruction: '읽은 내용을 바탕으로 아래 빈칸 비교표를 완성해 보세요.',
-              promptQuestion: '체크카드와 신용카드의 가장 큰 차이점을 표에 간단히 적어 봅시다.',
-              scaffoldHint: '힌트: 돈이 언제 빠져나가나요? 통장에 돈이 없을 때도 쓸 수 있나요?',
+              instruction: '[읽기 자료] 두 번째 문단과 [핵심 용어]를 참고하여 빈칸 비교표를 완성하세요.',
+              promptQuestion:
+                '체크카드와 신용카드 각각에 대해 ① 통장에서 돈이 빠져나가는 시점, ② 편리한 점 1가지, ③ 잘못 썼을 때 생기는 위험(연체·이자 등) 1가지를 표에 구분해 적으시오.',
+              scaffoldHint: '힌트: 체크카드는 "결제 즉시 계좌 출금", 신용카드는 "한 달 뒤 후불 결제 · 잔액 부족 시 연체"입니다.',
               spaceType: 'table',
               tableColumns: ['구분', '돈이 빠져나가는 시점', '장점 1가지', '주의할 점 1가지'],
               tableRowLabels: ['체크카드', '신용카드'],
@@ -300,10 +303,10 @@ export const READING_WORKSHEET_PRESETS: SamplePreset[] = [
             {
               id: 'qb-2',
               number: 2,
-              instruction: '민수의 상황에 어울리는 카드를 선택해 봅시다.',
+              instruction: '민수의 한 달 수입(50만 원)과 지출 관리 필요성을 근거로 카드를 추천해 봅시다.',
               promptQuestion:
-                '한 달 수입이 50만 원인 민수에게는 어떤 카드가 더 알맞을까요? 자신의 생각과 이유를 한두 문장으로 적어 보세요.',
-              scaffoldHint: '예시: 나는 민수에게 ( )카드를 추천한다. 왜냐하면 ~ 때문이다.',
+                '아르바이트 월급 50만 원을 받는 민수에게 더 알맞은 카드 1종을 고르고, 본문에 나온 "예금 잔액 한도" 또는 "연체·할부 이자" 중 1가지 개념을 포함해 추천 이유를 2문장으로 작성하시오.',
+              scaffoldHint: '예시: 나는 민수에게 ( )카드를 추천한다. 왜냐하면 ( ) 때문이다.',
               spaceType: 'lines',
               linesCount: 3,
             },
@@ -406,6 +409,7 @@ export const READING_WORKSHEET_PRESETS: SamplePreset[] = [
         grade: '2학년',
         topic: '글로벌 플랫폼의 AI 맞춤형 가격 책정(다이나믹 프라이싱), 공정한 시장 전략인가?',
         studentLevel: 'advanced',
+        difficultyLevel: 5,
         lessonMode: 'discussion',
         sessions: '2차시 (100분)',
         objectives:
@@ -460,11 +464,12 @@ export const READING_WORKSHEET_PRESETS: SamplePreset[] = [
             {
               id: 'qa-1',
               number: 1,
-              instruction: '두 자료의 핵심 논리와 충돌 지점을 구조화하세요.',
-              promptQuestion: '다이나믹 프라이싱에 대한 [자료 A]와 [자료 B]의 핵심 근거 및 한계를 비교 정리해 봅시다.',
+              instruction: '[자료 A]와 [자료 B]에서 제시된 근거를 항목별로 대응시켜 비교 분석하세요.',
+              promptQuestion:
+                '다이나믹 프라이싱에 대해 [자료 A](자원 배분 효율·재고 손실 감소)와 [자료 B](개인화 가격 차별·정보 비대칭)가 각각 내세우는 핵심 논거 1가지씩과, 각 입장에서 보완해야 할 논리적 약점 1가지씩을 표에 구체적으로 작성하시오.',
               spaceType: 'table',
               tableColumns: ['비교 관점', '찬성(시장 효율성 관점)', '반대·규제(소비자 보호 관점)'],
-              tableRowLabels: ['핵심 논거', '기대 효과 / 우려 지점', '내가 발견한 논리적 약점'],
+              tableRowLabels: ['핵심 논거 (자료 근거 인용)', '기대 효과 / 우려 지점', '내가 발견한 논리적 약점'],
             },
           ],
         },
@@ -555,6 +560,7 @@ export const READING_WORKSHEET_PRESETS: SamplePreset[] = [
         grade: '2학년',
         topic: '생성형 AI 시대, 소상공인 디지털 전환과 윤리적 고객 데이터 활용',
         studentLevel: 'advanced',
+        difficultyLevel: 4,
         lessonMode: 'group',
         sessions: '2차시 (100분)',
         objectives:
@@ -790,6 +796,7 @@ export const VOCATIONAL_PROJECT_PRESETS: SamplePreset[] = [
         grade: '2학년',
         topic: '인천 지역 소상공인 매장 홍보 숏폼(60초) 영상 제작 실무 프로젝트',
         studentLevel: 'standard',
+        difficultyLevel: 3,
         lessonMode: 'group',
         sessions: '4차시 (총 200분)',
         objectives:
@@ -797,6 +804,12 @@ export const VOCATIONAL_PROJECT_PRESETS: SamplePreset[] = [
         aiUsageLevel: 'active',
         teacherNotes:
           '학교 보유 촬영 장비(스마트폰 짐벌, 핀마이크 등) 및 무료/학교 라이선스 편집 툴 보유 여부를 사전 확인하고, 상업적 저작권·초상권 준수 지도를 반드시 포함한다.',
+        achievementStandard:
+          '[12영제02-01] 영상 콘텐츠의 제작 목적과 대상(타깃)을 분석하여 기획안을 작성하고, 촬영·편집 기법을 적용하여 홍보용 영상물을 제작·검수할 수 있다.',
+        expectedMastery:
+          '전 학생이 9:16 세로형 40~60초 홍보 영상 마스터본과 저작권 체크리스트를 기한 내 완성(보통 이상 수준 도달 목표 85% 이상)',
+        desiredTasks:
+          '① 지역 소상공인(또는 교내) 매장 8컷 스토리보드 작성 → ② 현장/실습실 12컷 이상 촬영 → ③ AI 자막 검수 및 BGM 밸런싱 반영 최종 MP4 납품',
         teacherName: '정다은',
         sessionMinutes: '50분 × 4차시',
         subtitleNote: '직업계고 실무 프로젝트 교수·학습 설계서',
@@ -894,12 +907,12 @@ export const VOCATIONAL_PROJECT_PRESETS: SamplePreset[] = [
               duration: '50분',
               learningContent: '소상공인 숏폼 성공 사례 분석, 타깃 설정 및 3초 후킹 전략, 모둠 역할 배정, 스토리보드 설계',
               studentActivities: [
-                '모둠별 담당 매장(또는 교내 실습 주제) 선정 및 핵심 셀링 포인트 3가지 도출',
-                'AI에게 타깃 고객층별 홍보 문구 아이디어를 요청한 뒤 매장 현실에 맞게 1차 선별·수정',
-                '컷별 화면 구도·시간(초)·자막이 포함된 8컷 스토리보드 완성',
+                '[도입 10분] 모둠별 담당 매장(또는 교내 실습 주제) 선정 및 핵심 셀링 포인트 3가지 도출',
+                '[전개 25분] AI에게 타깃 고객층별 홍보 문구 아이디어를 요청한 뒤 매장 현실에 맞게 1차 선별·수정',
+                '[정리 15분] 컷별 화면 구도·시간(초)·자막이 포함된 8컷 스토리보드 완성 및 교사 확인',
               ],
               teacherSupport: [
-                '우수 로컬 홍보 숏폼 2편을 시연하며 컷 전환 템포와 자막 위치 가이드라인 제시',
+                '우수 로컬 홍보 숏폼 2편을 시연하며 컷 전환 템포(1.5~2.5초)와 자막 안전 영역 가이드라인 제시',
                 '모둠별 기획안이 4차시 내 촬영 가능한 분량인지 실현 가능성 점검 및 피드백',
               ],
               sessionOutput: '모둠별 숏폼 기획안 및 스토리보드 1부',
@@ -911,12 +924,12 @@ export const VOCATIONAL_PROJECT_PRESETS: SamplePreset[] = [
               duration: '50분',
               learningContent: '9:16 세로 화면 구도 잡기, 역광 피하기 및 자연광 활용, 짐벌·삼각대 고정 촬영, 초상권 보호 촬영 원칙',
               studentActivities: [
-                '콘티 순서에 따라 역할(연출·촬영·소품 세팅·체크리스트 관리)을 수행하며 12컷 이상 촬영',
-                '촬영 직후 현장에서 초점·노출·흔들림·배경 행인 노출 여부를 즉시 프리뷰 검수',
-                '부족한 인서트 컷(재료, 손동작, 매장 전경) 추가 확보',
+                '[도입 10분] 촬영 전 장비 세팅(1080×1920 60fps 확인) 및 모둠 내 4인 역할 최종 점검',
+                '[전개 30분] 콘티 순서에 따라 원샷·미디엄·인서트(손동작/제품 클로즈업) 등 12컷 이상 촬영',
+                '[정리 10분] 촬영 직후 현장에서 초점·노출·흔들림·배경 행인 노출 여부를 프리뷰 검수하고 부족 컷 재촬영',
               ],
               teacherSupport: [
-                '촬영 시작 전 안전 주의사항(이동 중 장비 낙하 방지, 타인 초상권 사전 동의) 안내',
+                '촬영 시작 전 안전 주의사항(이동 중 장비 낙하 방지, 타인 초상권 사전 동의) 및 구도 예시 시범 안내',
                 '실습 공간 순회 지도하며 과도한 줌/패닝 대신 짧은 정지 컷 다수 확보 권고',
               ],
               sessionOutput: '선별 완료된 촬영 영상 원본 클립 세트',
@@ -928,12 +941,12 @@ export const VOCATIONAL_PROJECT_PRESETS: SamplePreset[] = [
               duration: '50분',
               learningContent: '리듬감 있는 컷 편집, 모바일 UI 안전 영역(Safe Zone) 자막 배치, 배경음악과 내레이션 음량 조절',
               studentActivities: [
-                '촬영 클립을 1~2초 단위로 속도감 있게 컷 편집하고 스토리보드 흐름과 대조',
-                'AI 음성인식 자막 기능으로 초안을 뽑은 뒤 오탈자·고유명사·줄바꿈을 직접 수정',
-                '사용한 폰트와 BGM의 무료 상업 라이선스 출처를 저작권 체크리스트에 기록',
+                '[도입 10분] 촬영 클립을 편집 프로그램에 불러와 컷 순서 정렬 및 불필요 구간 트리밍',
+                '[전개 25분] 비트에 맞춘 1~2초 컷 전환, AI 음성인식 자막 생성 후 오탈자·줄바꿈·안전 영역 직접 교정',
+                '[정리 15분] BGM 볼륨 밸런싱 적용 및 사용한 폰트·음원의 무료 상업 라이선스 출처를 저작권 체크리스트에 기록',
               ],
               teacherSupport: [
-                '틱톡/릴스/쇼츠 하단·우측 버튼 영역에 자막이 가리지 않도록 안전 영역 가이드 제공',
+                '틱톡/릴스/쇼츠 하단·우측 버튼 영역에 자막이 가리지 않도록 안전 영역(상·하단 15% 여백) 가이드 제공',
                 '배경음악 볼륨이 말소리(-12dB ~ -6dB 기준)를 덮지 않도록 오디오 미터 확인 지도',
               ],
               sessionOutput: '1차 편집 가편집본(MP4) 및 저작권 확인서',
@@ -945,13 +958,13 @@ export const VOCATIONAL_PROJECT_PRESETS: SamplePreset[] = [
               duration: '50분',
               learningContent: '클라이언트 관점의 결과물 검수, 동료 평가 피드백 수렴, 최종 출력 규격 검증 및 프로젝트 성찰',
               studentActivities: [
-                '모둠별 가편집본 상영 및 기획 의도 1분 브리핑 진행',
-                '타 모둠으로부터 받은 개선 피드백(자막 속도, 매장 위치 안내 보완 등) 중 즉시 수정 가능한 1~2가지 반영',
-                '최종 마스터 영상 출력 및 산출물 체크리스트 제출, 개인·모둠 성찰지 작성',
+                '[도입 15분] 모둠별 가편집본 상영 및 기획 의도·타깃 전략 1분 브리핑 진행',
+                '[전개 20분] 타 모둠 피드백(자막 속도, 매장 위치 안내 보완 등) 중 즉시 수정 가능한 1~2가지 반영 후 최종 렌더링',
+                '[정리 15분] 최종 마스터 영상 파일명 규칙 확인 후 제출, 저작권 체크리스트 및 개인·모둠 성찰지 작성',
               ],
               teacherSupport: [
-                '단순 감상평이 아닌 "소비자 행동 유도 여부"와 "정보 전달 명확성" 기준의 피드백 진행',
-                '평가 루브릭 기반 최종 수행평가 관찰 및 모둠별 성장 포인트 총평 제공',
+                '단순 감상평이 아닌 "소비자 행동 유도 여부"와 "정보 전달 명확성" 기준의 구조화된 피드백 시트 제공',
+                '평가 지표 및 4수준 루브릭 기반 최종 수행평가 관찰 및 모둠별 성장 포인트 총평 제공',
               ],
               sessionOutput: '최종 홍보 숏폼 마스터 파일(.mp4) 및 성찰 보고서',
             },
@@ -987,6 +1000,26 @@ export const VOCATIONAL_PROJECT_PRESETS: SamplePreset[] = [
             '※ 안내: 아래 평가 요소와 루브릭 기준은 수업 설계 예시입니다. 실제 성적 산출 및 수행평가 반영 시에는 본교 학업성적관리규정 및 교과 평가계획서와의 일치 여부를 교사가 반드시 확인·조정하시기 바랍니다.',
           evaluationMethods: ['산출물 평가(영상 마스터 및 기획안)', '과정 중심 관찰 평가(촬영·편집·협업 태도)', '동료 및 자기 성찰 평가'],
           landscapeRecommended: false,
+          achievementLevels: [
+            {
+              level: '성취수준 상 (A/B)',
+              description: '매장의 핵심 강점과 타깃을 정교하게 반영한 기획안을 작성하고, 9:16 규격·음향 밸런싱·저작권 검증까지 실무 납품 수준으로 완결함.',
+            },
+            {
+              level: '성취수준 중 (C/D)',
+              description: '요구된 영상 규격과 필수 매장 정보를 반영하여 숏폼을 제작하고, 교사 안내에 따라 기본 저작권·초상권 점검을 이행함.',
+            },
+            {
+              level: '성취수준 하 (E)',
+              description: '모둠 활동의 일부 공정에 참여하였으나 영상 규격·자막 가독성 또는 저작권 확인 절차가 미완성 상태임.',
+            },
+          ],
+          evaluationIndicators: [
+            { id: 'ind-1', area: '기획·스토리보드', indicator: '타깃 분석 적정성, 3초 후킹 구성 및 8컷 콘티 완성도', method: '산출물(기획안) 평가', points: '25점' },
+            { id: 'ind-2', area: '촬영·편집 기술', indicator: '9:16 세로 규격(40~60초), 초점·흔들림, 안전 영역 자막 및 음향 균형', method: '실습 결과물 평가', points: '30점' },
+            { id: 'ind-3', area: 'AI 활용·저작권 윤리', indicator: 'AI 생성 카피·자막 사실 검증 및 음원·폰트·초상권 증빙 정확성', method: '체크리스트·관찰 평가', points: '20점' },
+            { id: 'ind-4', area: '협업·피드백 반영', indicator: '모둠 내 역할 수행 성실도 및 시사회 피드백 반영 수정 여부', method: '과정 관찰·동료 평가', points: '25점' },
+          ],
           rubric: [
             {
               id: 'rub-1',
@@ -1067,6 +1100,7 @@ export const VOCATIONAL_PROJECT_PRESETS: SamplePreset[] = [
         grade: '3학년',
         topic: '중소기업 사내 복지 제도 도입을 위한 실무 예산안 및 경영진 제안서 작성',
         studentLevel: 'advanced',
+        difficultyLevel: 5,
         lessonMode: 'discussion',
         sessions: '6차시 (총 300분)',
         objectives:
@@ -1074,6 +1108,12 @@ export const VOCATIONAL_PROJECT_PRESETS: SamplePreset[] = [
         aiUsageLevel: 'active',
         teacherNotes:
           '심화 수준이므로 6차시 흐름에 맞춰 시장 조사-예산 모델링-이해관계자 토론-최종 보고서 작성으로 깊이를 확보하고, 실제 세법·근로기준법 관련 수치는 교사 확인 안내를 명시할 것.',
+        achievementStandard:
+          '[12사행03-02] 조직의 인사·총무 지원 업무에 필요한 자료와 예산을 분석하여 합리적인 대안을 비교 검토하고, 결재권자 보고용 기안 및 제안 문서를 작성할 수 있다.',
+        expectedMastery:
+          '연간 3,000만 원(예비비 5% 포함) 한도 내 오차 없는 복수 예산안 모델링 및 모의 위원회 합의를 거쳐 3쪽 이내 경영진 제안서 완성',
+        desiredTasks:
+          '① 설문 데이터 교차 분석 → ② A/B 예산 시나리오 산출표 작성 → ③ 모의 위원회 합의 회의록 및 최종 기안 제안서 제출',
         teacherName: '최현우',
         sessionMinutes: '50분 × 6차시',
         subtitleNote: '직업계고 실무 프로젝트 수업 설계서',
@@ -1253,6 +1293,26 @@ export const VOCATIONAL_PROJECT_PRESETS: SamplePreset[] = [
             '※ 안내: 아래 평가 루브릭은 본교 교과 평가계획과 맞춰 배점 및 성취수준 문구를 최종 조정하여 활용하시기 바랍니다.',
           evaluationMethods: ['산출물 평가(제안서·예산서)', '토론 과정 관찰 평가', '브리핑 및 질의응답 평가'],
           landscapeRecommended: false,
+          achievementLevels: [
+            {
+              level: '성취수준 상 (A/B)',
+              description: '복수 복지 대안의 비용·편익과 숨은 관리 비용까지 정확히 산출하고, 수치 기반 토론으로 합의된 최종 경영진 제안 패키지를 완결함.',
+            },
+            {
+              level: '성취수준 중 (C/D)',
+              description: '연간 예산 한도 내에서 2가지 비교 대안을 작성하고, 모의 위원회 협의 과정을 거쳐 기본 서식에 맞는 제안서를 제출함.',
+            },
+            {
+              level: '성취수준 하 (E)',
+              description: '예산 산출표 합계 오류가 남아 있거나 이해관계자 토론 및 보고서 핵심 구성 요소가 일부 누락됨.',
+            },
+          ],
+          evaluationIndicators: [
+            { id: 'bind-1', area: '예산 모델링 정확성', indicator: '1인당 단가·인원·예비비(5% 이상) 수식 정합성 및 대안 비교 근거', method: '산출물(예산서) 평가', points: '30점' },
+            { id: 'bind-2', area: '이해관계자 토론·합의', indicator: '재무·인사·직원 관점 반론 대응력 및 데이터 기반 절충안 도출', method: '토론 관찰·회의록 평가', points: '25점' },
+            { id: 'bind-3', area: '실무 보고서 완성도', indicator: '두괄식 요약, 공문서·기안문 문체, 표 시각화 및 3분 브리핑 전달력', method: '제안서·발표 평가', points: '25점' },
+            { id: 'bind-4', area: 'AI 검증·법규 준수', indicator: '세제·노무 기준 교사 기준표 대조 검증 및 가상 데이터 보안 준수', method: '검증 기록 평가', points: '20점' },
+          ],
           rubric: [
             {
               id: 'brub-1',
@@ -1331,6 +1391,7 @@ export const VOCATIONAL_PROJECT_PRESETS: SamplePreset[] = [
         grade: '3학년',
         topic: '가상 소상공인 업체의 부가가치세 신고서 작성 및 절세 검증 프로젝트',
         studentLevel: 'standard',
+        difficultyLevel: 3,
         lessonMode: 'individual',
         sessions: '8차시 (총 400분)',
         objectives:
@@ -1338,6 +1399,12 @@ export const VOCATIONAL_PROJECT_PRESETS: SamplePreset[] = [
         aiUsageLevel: 'basic',
         teacherNotes:
           '8차시 장기 프로젝트와 7개 평가 요소 루브릭의 다중 페이지 분할 및 표 머리글 반복을 검증하기 위한 테스트 데이터입니다. 세율 및 공제 한도는 수업 기준 연도 법령을 교사가 별도 확인합니다.',
+        achievementStandard:
+          '[12세실02-03] 부가가치세 과세·면세 거래와 적격 증빙을 판별하여 매출·매입 세액을 산출하고, 확정신고서 주요 서식을 작성·검증할 수 있다.',
+        expectedMastery:
+          '가상 거래 25건의 증빙 판정·불공제 선별을 90% 이상 정확도로 처리하고, 합계 검산이 일치하는 신고서 초안 및 거래처 안내문 1쪽 완성',
+        desiredTasks:
+          '① 매출·매입 25건 적격 증빙 분류표 작성 → ② 불공제 사유 판정 및 세액 산출 → ③ 신고서 작성·동료 상호 감사·거래처 안내 보고서 완성',
         teacherName: '윤태영',
         sessionMinutes: '50분 × 8차시',
         subtitleNote: '직업계고 8차시 장기 실무 프로젝트 설계서',
@@ -1520,6 +1587,26 @@ export const VOCATIONAL_PROJECT_PRESETS: SamplePreset[] = [
             '※ 안내: 아래 7개 평가 요소 루브릭은 본교 세무실무 교과 평가계획 및 NCS 수행준거에 맞춰 배점과 성취수준을 조정하여 사용하시기 바랍니다.',
           evaluationMethods: ['산출물 서식 평가', '과정 중심 검산·감사 관찰', '보고서 작성 및 자기 성찰'],
           landscapeRecommended: true,
+          achievementLevels: [
+            {
+              level: '성취수준 상 (A/B)',
+              description: '25건 거래의 과세·면세·불공제 사유를 1원 오차 없이 판정·전기하고, 상호 감사와 거래처 안내 보고서까지 실무 수준으로 완결함.',
+            },
+            {
+              level: '성취수준 중 (C/D)',
+              description: '주요 적격 증빙 분류와 신고서 서식 작성을 수행하고, 교사·동료 점검을 통해 계산 오류를 보완하여 최종 패키지를 제출함.',
+            },
+            {
+              level: '성취수준 하 (E)',
+              description: '공급가액 역산 또는 불공제 판정 기준 적용이 미흡하여 신고서 합계와 세액 산출이 일치하지 않음.',
+            },
+          ],
+          evaluationIndicators: [
+            { id: 'aind-1', area: '과세유형·증빙 판별', indicator: '과세·영세·면세 구분 및 적격 증빙 4종 식별 정확성', method: '분류표 서식 평가', points: '30점' },
+            { id: 'aind-2', area: '불공제·세액 산출', indicator: '접대비·소형승용차 등 불공제 선별 근거 및 공급가액 역산 검산', method: '산출서·신고서 채점', points: '35점' },
+            { id: 'aind-3', area: '상호 감사·AI 검증', indicator: '동료 감사 오류 지적 정확성 및 세법 기준표 대조 검증 기록', method: '체크시트·관찰 평가', points: '20점' },
+            { id: 'aind-4', area: '거래처 안내 보고서', indicator: '사업자 눈높이의 세액 설명 및 다음 분기 증빙 관리 권고안 명료성', method: '보고서 평가', points: '15점' },
+          ],
           rubric: [
             {
               id: 'arub-1',
