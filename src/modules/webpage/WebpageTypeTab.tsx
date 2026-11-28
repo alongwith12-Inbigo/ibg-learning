@@ -336,6 +336,28 @@ export const WebpageTypeTab: React.FC<WebpageTypeTabProps> = ({
             </div>
           </div>
 
+          <label className="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 bg-slate-50/70 text-xs text-slate-800 cursor-pointer hover:border-slate-300">
+            <input
+              type="checkbox"
+              checked={typeOptions.quiz.autoAdvance}
+              onChange={(e) =>
+                onChangeTypeOptions({
+                  ...typeOptions,
+                  quiz: { ...typeOptions.quiz, autoAdvance: e.target.checked },
+                })
+              }
+              className="accent-[#5B3E8E] mt-0.5"
+            />
+            <div>
+              <div className="font-medium">답안 선택 시 다음 문제로 자동 이동</div>
+              <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                {typeOptions.quiz.gradingMode === 'immediate'
+                  ? '답안을 고르면 별도 확인 버튼 없이 즉시 채점된 뒤 자동으로 다음 문제로 넘어갑니다.'
+                  : '한 문제씩 풀면서 답안을 고르면 다음 문제로 바로 넘어갑니다.'}
+              </div>
+            </div>
+          </label>
+
           <div>
             <span className="block text-xs font-medium text-slate-700 mb-1.5">난이도</span>
             <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-lg">

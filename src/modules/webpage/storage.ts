@@ -27,6 +27,7 @@ export function createDefaultWebpageState(): WebpageToolState {
         difficulty: 'mixed',
         gradingMode: 'immediate',
         explanationMode: 'after_grade',
+        autoAdvance: true,
         features: ['retry_wrong', 'result_print'],
       },
       flashcard: {
@@ -86,6 +87,10 @@ export function loadWebpageState(): WebpageToolState {
         quiz: {
           ...defaults.typeOptions.quiz,
           ...(parsed.typeOptions?.quiz ?? {}),
+          autoAdvance:
+            typeof parsed.typeOptions?.quiz?.autoAdvance === 'boolean'
+              ? parsed.typeOptions.quiz.autoAdvance
+              : defaults.typeOptions.quiz.autoAdvance,
           questionTypes: Array.isArray(parsed.typeOptions?.quiz?.questionTypes)
             ? parsed.typeOptions.quiz.questionTypes
             : defaults.typeOptions.quiz.questionTypes,

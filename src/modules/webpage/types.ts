@@ -26,6 +26,7 @@ export interface QuizPageOptions {
   difficulty: QuizDifficulty;
   gradingMode: QuizGradingMode;
   explanationMode: QuizExplanationMode;
+  autoAdvance: boolean;
   features: QuizFeature[];
 }
 

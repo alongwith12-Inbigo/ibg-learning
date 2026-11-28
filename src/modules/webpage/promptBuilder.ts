@@ -69,8 +69,10 @@ const QUIZ_DIFFICULTY_TEXT: Record<QuizDifficulty, string> = {
 };
 
 const QUIZ_GRADING_TEXT: Record<QuizGradingMode, string> = {
-  immediate: '한 문제를 풀 때마다 바로 정답 여부를 채점해 보여 주세요.',
-  submit_all: '모든 문제를 다 푼 뒤 "제출하고 채점하기" 버튼을 눌렀을 때 한꺼번에 채점하세요.',
+  immediate:
+    '한 화면에 한 문제씩 보여 주고, 별도의 "정답 확인" 버튼 없이 학생이 객관식·OX 답안을 선택하는 즉시 자동으로 채점 결과(정오답·해설)를 바로 표시하세요. (단답형·빈칸 채우기는 입력 후 Enter 또는 확인 시 즉시 채점)',
+  submit_all:
+    '모든 문제를 다 푼 뒤 마지막에 "제출하고 채점하기" 버튼을 눌렀을 때 한꺼번에 채점하세요.',
 };
 
 const QUIZ_EXPLANATION_TEXT: Record<QuizExplanationMode, string> = {
@@ -160,6 +162,13 @@ function buildTypeSpecificConditions(state: WebpageToolState): string[] {
       `- 난이도: ${QUIZ_DIFFICULTY_TEXT[o.difficulty]}`,
       `- 채점 방식: ${QUIZ_GRADING_TEXT[o.gradingMode]}`,
       `- 해설 제공: ${QUIZ_EXPLANATION_TEXT[o.explanationMode]}`,
+      ...(o.autoAdvance
+        ? [
+            o.gradingMode === 'immediate'
+              ? '- 자동 진행: 학생이 답안을 선택하면 즉시 자동 채점 결과를 보여 준 뒤, 약 1.2~1.5초 후(해설이 없으면 약 0.7초 후) 자동으로 다음 문제로 넘어가게 구현하세요. (마지막 문제 뒤에는 결과 화면으로 자동 이동, 필요 시 "바로 다음" 버튼도 함께 제공)'
+              : '- 자동 진행: 한 화면에 한 문제씩 제시하고, 학생이 객관식·OX 답안을 선택하면 바로 다음 문제로 자동 이동하게 구현하세요. (마지막 문제 선택 후에는 "제출하고 채점하기" 버튼 강조)',
+          ]
+        : []),
       '- 데이터 분리 원칙: 모든 문제 데이터를 코드 위쪽의 단일 JavaScript 배열 하나(예: `const QUIZ_DATA = [...]`)에 모아, 코딩을 모르는 교사도 문항·정답·해설을 쉽게 고칠 수 있게 작성하세요.',
       '- 출제 근거 원칙: 모든 문제는 반드시 제공된 학습자료에서 직접 근거를 찾을 수 있는 내용으로만 출제하세요.',
     ];
