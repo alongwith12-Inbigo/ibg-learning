@@ -70,10 +70,7 @@ export const WebpagePromptTool: React.FC<WebpagePromptToolProps> = () => {
     URL.revokeObjectURL(url);
   };
 
-  const materialCharCount =
-    state.material.deliveryMode === 'paste'
-      ? state.material.content.length
-      : state.material.attachmentDescription.length;
+  const promptCharCount = promptText.length;
 
   return (
     <main className="max-w-[1440px] mx-auto px-6 py-6">
@@ -131,13 +128,16 @@ export const WebpagePromptTool: React.FC<WebpagePromptToolProps> = () => {
                   <span className="font-semibold" style={{ color: accentColor }}>
                     {WEBPAGE_TYPE_LABELS[state.selectedType]}
                   </span>
+                  {state.material.title.trim() && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate max-w-[260px] text-slate-600">
+                        {state.material.title.trim()}
+                      </span>
+                    </>
+                  )}
                   <span aria-hidden="true">·</span>
-                  <span>
-                    {state.material.deliveryMode === 'paste' ? '자료' : '첨부 설명'}{' '}
-                    {materialCharCount.toLocaleString()}자
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>프롬프트 {promptText.length.toLocaleString()}자</span>
+                  <span>프롬프트 {promptCharCount.toLocaleString()}자</span>
                 </div>
               </div>
 
@@ -216,15 +216,15 @@ export const WebpagePromptTool: React.FC<WebpagePromptToolProps> = () => {
             />
           </div>
 
-          {/* 5-Line Usage Guide */}
-          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-2.5">
+          {/* Usage Guide */}
+          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
             <h3 className="text-xs font-bold text-slate-900">이렇게 쓰세요</h3>
             <ol className="space-y-1.5 text-xs text-slate-700 leading-relaxed list-decimal pl-5">
               <li>
                 위 <strong>프롬프트 복사</strong> 버튼을 눌러 생성된 프롬프트를 복사합니다.
               </li>
               <li>
-                Claude·Gemini·ChatGPT 대화창에 붙여넣어 실행합니다. (&apos;AI에 파일로 첨부&apos; 방식이면 자료 파일을 함께 올리세요.)
+                Claude·Gemini·ChatGPT 대화창에 <strong>학습지 파일(PDF·한글·워드 등)</strong>을 첨부하고, 복사한 프롬프트를 함께 붙여넣어 실행합니다.
               </li>
               <li>
                 AI가 만든 웹페이지를 미리 보기에서 바로 확인합니다. (Claude는 오른쪽 화면, Gemini·ChatGPT는 캔버스 기능 활용)
@@ -232,10 +232,13 @@ export const WebpagePromptTool: React.FC<WebpagePromptToolProps> = () => {
               <li>
                 코드를 복사해 메모장 등에 붙여넣은 뒤 파일 이름 끝을 <strong>.html</strong>로 저장해 더블클릭으로 실행합니다.
               </li>
-              <li>
-                내용이나 디자인을 고치고 싶다면 같은 대화창에서 이어서 수정 요청을 하면 됩니다.
-              </li>
             </ol>
+            <div
+              className="p-3 rounded-lg border text-xs font-medium text-slate-800 leading-relaxed"
+              style={{ borderColor: `${accentColor}33`, backgroundColor: '#F6F3FB' }}
+            >
+              웹페이지가 만들어진 이후, 더 필요한 사항은 AI 대화창에 상세하게 요청해서 수정하세요. (예: &quot;글자를 더 크게 해 줘&quot;, &quot;3번 문항을 조금 더 쉽게 바꿔 줘&quot;)
+            </div>
           </section>
         </section>
       </div>

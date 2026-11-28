@@ -66,6 +66,7 @@ export function loadWebpageState(): WebpageToolState {
       material: {
         ...defaults.material,
         ...(parsed.material ?? {}),
+        deliveryMode: 'attach',
       },
       selectedType:
         parsed.selectedType === 'summary' ||

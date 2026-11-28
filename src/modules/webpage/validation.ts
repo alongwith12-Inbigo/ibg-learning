@@ -10,18 +10,6 @@ export function validateWebpageState(state: WebpageToolState): WebpageValidation
   const warnings: string[] = [];
   const tips: string[] = [];
 
-  if (state.material.deliveryMode === 'paste') {
-    if (!state.material.content.trim()) {
-      warnings.push(
-        '학습자료 내용이 비어 있습니다. 학습자료를 붙여넣거나 "AI에 파일로 첨부" 방식을 선택해 주세요.'
-      );
-    } else if (state.material.content.length > 20000) {
-      tips.push(
-        '학습자료가 20,000자를 넘습니다. 단원별로 나눠 만들면 누락 없이 더 완성도 높은 결과를 얻을 수 있습니다.'
-      );
-    }
-  }
-
   if (state.selectedType === 'quiz' && state.typeOptions.quiz.questionTypes.length === 0) {
     warnings.push('문제 풀이 페이지의 문제 유형을 최소 1개 이상 선택해 주세요.');
   }
