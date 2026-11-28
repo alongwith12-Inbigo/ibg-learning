@@ -11,14 +11,14 @@ interface WebpageMaterialTabProps {
 
 const DELIVERY_OPTIONS: { value: DeliveryMode; label: string; desc: string }[] = [
   {
-    value: 'paste',
-    label: '프롬프트에 자료 붙여넣기',
-    desc: '텍스트나 파일을 입력해 프롬프트 안에 직접 포함',
+    value: 'attach',
+    label: 'AI에 학습지 파일 첨부 (권장)',
+    desc: '프롬프트 복사 후 외부 AI에 PDF·한글·워드 파일을 함께 올릴 때',
   },
   {
-    value: 'attach',
-    label: 'AI에 파일로 첨부',
-    desc: 'PDF·한글·워드 파일을 AI 대화창에 직접 올릴 때',
+    value: 'paste',
+    label: '프롬프트에 텍스트 붙여넣기',
+    desc: '글 내용을 프롬프트 안에 직접 넣어 한 번에 복사할 때',
   },
 ];
 
@@ -208,10 +208,10 @@ export const WebpageMaterialTab: React.FC<WebpageMaterialTabProps> = ({
           <div className="space-y-3">
             <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed space-y-1">
               <div className="font-semibold text-slate-900">
-                AI 대화창에 파일을 직접 첨부하는 방식입니다.
+                이 앱에는 파일을 올리지 않습니다.
               </div>
               <p>
-                PDF, 한글(HWP·HWPX), 워드(DOC·DOCX) 파일이나 이미지가 포함된 수업 자료는 프롬프트를 복사한 뒤 Claude·Gemini·ChatGPT 대화창에 파일을 함께 올려 주세요.
+                여기서는 만들고 싶은 웹페이지 형식·옵션·디자인만 선택해 프롬프트를 만든 뒤, Claude·Gemini·ChatGPT 대화창에 <strong>학습지 파일(PDF·한글·워드 등)과 프롬프트를 함께 넣어</strong> 실행하세요.
               </p>
             </div>
 
@@ -220,14 +220,14 @@ export const WebpageMaterialTab: React.FC<WebpageMaterialTabProps> = ({
                 htmlFor="wp-attach-desc"
                 className="block text-xs font-medium text-slate-700 mb-1"
               >
-                첨부 파일 설명 <span className="text-rose-600">*</span>
+                첨부할 학습지 안내 메모 (선택)
               </label>
               <textarea
                 id="wp-attach-desc"
                 rows={4}
                 value={material.attachmentDescription}
                 onChange={(e) => patch('attachmentDescription', e.target.value)}
-                placeholder="예: '상업경제_3단원_마케팅전략.pdf' 파일(총 8쪽)입니다. 특히 3~6쪽의 STP 전략 표와 사례를 중심으로 만들어 주세요."
+                placeholder="비워 두셔도 됩니다. 특별히 강조할 쪽이나 표가 있다면 적어 주세요. (예: 2쪽의 핵심 개념 표를 중심으로 퀴즈를 만들어 주세요.)"
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#5B3E8E] leading-relaxed"
               />
             </div>

@@ -5,7 +5,7 @@ export const WEBPAGE_STORAGE_KEY = 'suup_studio:webpage:state:v2';
 export function createDefaultWebpageState(): WebpageToolState {
   return {
     material: {
-      deliveryMode: 'paste',
+      deliveryMode: 'attach',
       title: '',
       content: '',
       attachmentDescription: '',

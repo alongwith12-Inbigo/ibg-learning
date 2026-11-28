@@ -20,12 +20,6 @@ export function validateWebpageState(state: WebpageToolState): WebpageValidation
         '학습자료가 20,000자를 넘습니다. 단원별로 나눠 만들면 누락 없이 더 완성도 높은 결과를 얻을 수 있습니다.'
       );
     }
-  } else {
-    if (!state.material.attachmentDescription.trim()) {
-      warnings.push(
-        '첨부 파일 설명이 비어 있습니다. AI에게 어떤 파일을 함께 올릴지 간단히 안내해 주세요.'
-      );
-    }
   }
 
   if (state.selectedType === 'quiz' && state.typeOptions.quiz.questionTypes.length === 0) {
