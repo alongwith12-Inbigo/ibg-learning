@@ -206,6 +206,14 @@ export const PromptPastePanel: React.FC<PromptPastePanelProps> = ({
             className="w-full p-3 text-[11px] font-mono bg-slate-50 border border-slate-300 rounded-lg text-slate-700 leading-relaxed focus:outline-none"
           />
         )}
+
+        <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5 text-[11px] text-slate-700 leading-relaxed">
+          <div className="font-semibold text-slate-900">이용 순서 안내</div>
+          <div>1. 위 &apos;맞춤형 AI 프롬프트 복사하기&apos; 버튼을 누릅니다.</div>
+          <div>2. ChatGPT 또는 Gemini 새 대화창에 붙여넣고(Ctrl+V) 실행합니다.</div>
+          <div>3. AI가 만든 코드 상자 오른쪽 위의 [코드 복사] 버튼을 누릅니다. (전체 답변을 복사해도 자동 인식됩니다)</div>
+          <div>4. 아래 입력창에 붙여넣고 &apos;붙여넣은 결과로 A4 문서 구성하기&apos;를 누릅니다.</div>
+        </div>
       </section>
 
       {/* Step 2: Paste AI Output */}

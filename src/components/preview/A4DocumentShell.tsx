@@ -20,6 +20,7 @@ interface A4DocumentShellProps {
   // Reading worksheet options
   includeTeacherNotes: boolean;
   onChangeIncludeTeacherNotes: (value: boolean) => void;
+  sessionCount?: number;
   sessionScope: SessionScope;
   onChangeSessionScope: (scope: SessionScope) => void;
   // Vocational project options
@@ -44,6 +45,7 @@ const SESSION_SCOPE_OPTIONS: { value: SessionScope; label: string }[] = [
   { value: 'session1', label: '1차시' },
   { value: 'session2', label: '2차시' },
   { value: 'session3', label: '3차시' },
+  { value: 'session4', label: '4차시' },
 ];
 
 export const A4DocumentShell: React.FC<A4DocumentShellProps> = ({
@@ -57,6 +59,7 @@ export const A4DocumentShell: React.FC<A4DocumentShellProps> = ({
   pageCount,
   includeTeacherNotes,
   onChangeIncludeTeacherNotes,
+  sessionCount = 3,
   sessionScope,
   onChangeSessionScope,
   projectOutputTarget,
@@ -67,6 +70,10 @@ export const A4DocumentShell: React.FC<A4DocumentShellProps> = ({
   documentLabel,
   children,
 }) => {
+  const visibleScopeOptions =
+    sessionCount >= 4
+      ? SESSION_SCOPE_OPTIONS
+      : SESSION_SCOPE_OPTIONS.filter((opt) => opt.value !== 'session4');
   return (
     <div className="flex flex-col h-full">
       {/* Preview Toolbar */}
@@ -196,7 +203,7 @@ export const A4DocumentShell: React.FC<A4DocumentShellProps> = ({
                 <div className="flex items-center gap-1.5">
                   <span className="text-slate-500 whitespace-nowrap">차시별 제작:</span>
                   <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md">
-                    {SESSION_SCOPE_OPTIONS.map((opt) => (
+                    {visibleScopeOptions.map((opt) => (
                       <button
                         key={opt.value}
                         type="button"

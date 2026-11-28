@@ -397,11 +397,12 @@ export function applyAiBodyToDocument(
  * ChatGPT / Gemini 응답 텍스트에서 JSON 객체만 안전하게 추출합니다.
  */
 export function extractJsonStringFromText(rawText: string): string | null {
-  const trimmed = rawText.trim();
+  const trimmed = rawText.replace(/\u200B/g, '').trim();
   if (!trimmed) return null;
 
-  const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenceMatch ? fenceMatch[1].trim() : trimmed;
+  const jsonFenceMatch = trimmed.match(/```json\s*([\s\S]*?)```/i);
+  const genericFenceMatch = jsonFenceMatch ? null : trimmed.match(/```\s*([\s\S]*?)```/);
+  const candidate = (jsonFenceMatch?.[1] ?? genericFenceMatch?.[1] ?? trimmed).trim();
 
   const firstBrace = candidate.indexOf('{');
   const lastBrace = candidate.lastIndexOf('}');

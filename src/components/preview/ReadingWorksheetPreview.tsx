@@ -23,6 +23,7 @@ const SCOPE_FOOTER_LABEL: Record<SessionScope, string> = {
   session1: '읽걷쓰AI 1차시 탐구 학습지',
   session2: '읽걷쓰AI 2차시 탐구 학습지',
   session3: '읽걷쓰AI 3차시 탐구 학습지',
+  session4: '읽걷쓰AI 4차시 확장·발표 학습지',
 };
 
 export const ReadingWorksheetPreview: React.FC<ReadingWorksheetPreviewProps> = ({

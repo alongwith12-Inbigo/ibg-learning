@@ -14,6 +14,7 @@ import {
   DEFAULT_PROJECT_VISIBILITY,
   DEFAULT_READING_VISIBILITY,
   DocOrientation,
+  parseSessionCount,
 } from '../utils/docBlocks';
 import { LessonInputForm } from './LessonInputForm';
 import { PromptPastePanel } from './PromptPastePanel';
@@ -69,6 +70,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     DEFAULT_PROJECT_VISIBILITY
   );
 
+  const sessionCount = parseSessionCount(activeDocument.input.sessions);
+
   // 프리셋이나 문서 유형이 바뀔 때 용지 방향·배치·차시 옵션을 기본값으로 초기화
   useEffect(() => {
     setOrientation(activeDocument.layoutOptions?.orientation ?? 'portrait');
@@ -76,6 +79,12 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     setSessionScope('all');
     setProjectOutputTarget('teacher_plan');
   }, [activeDocument.id, activeDocument.layoutOptions?.orientation]);
+
+  useEffect(() => {
+    if (sessionCount < 4 && sessionScope === 'session4') {
+      setSessionScope('all');
+    }
+  }, [sessionCount, sessionScope]);
 
   const showForm = layoutMode === 'split' || layoutMode === 'form';
   const showPreview = layoutMode === 'split' || layoutMode === 'preview';
@@ -202,6 +211,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               pageCount={pageCount}
               includeTeacherNotes={includeTeacherNotes}
               onChangeIncludeTeacherNotes={setIncludeTeacherNotes}
+              sessionCount={sessionCount}
               sessionScope={sessionScope}
               onChangeSessionScope={setSessionScope}
               projectOutputTarget={projectOutputTarget}

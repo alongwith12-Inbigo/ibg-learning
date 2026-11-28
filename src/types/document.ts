@@ -12,7 +12,7 @@ export type AppStep = 'select' | 'workspace';
 
 export type WorkspaceLayoutMode = 'split' | 'form' | 'preview';
 
-export type SessionScope = 'all' | 'session1' | 'session2' | 'session3';
+export type SessionScope = 'all' | 'session1' | 'session2' | 'session3' | 'session4';
 
 export type ProjectOutputTarget = 'teacher_plan' | 'student_brief';
 

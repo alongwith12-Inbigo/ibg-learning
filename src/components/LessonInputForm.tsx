@@ -54,7 +54,7 @@ const AI_USAGE_OPTIONS: { value: AiUsageLevel; label: string }[] = [
 
 const GRADE_OPTIONS = ['1학년', '2학년', '3학년', '전학년/선택'];
 
-const READING_QUICK_SESSIONS = ['1차시 (50분)', '2차시 (100분)', '3차시 (150분)'];
+const READING_QUICK_SESSIONS = ['1차시 (50분)', '2차시 (100분)', '3차시 (150분)', '4차시 (200분)'];
 const PROJECT_QUICK_SESSIONS = ['2차시 (100분)', '4차시 (200분)', '6차시 (300분)', '8차시 (400분)'];
 
 const READING_VISIBILITY_OPTIONS: { key: keyof ReadingSectionVisibility; label: string; desc: string }[] = [

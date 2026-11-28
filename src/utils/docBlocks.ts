@@ -391,10 +391,18 @@ export function buildReadingWorksheetBlocks(
   );
 
   const scopeBadgeMap: Record<SessionScope, string> = {
-    all: sessionCount === 1 ? '1차시 집중형' : sessionCount >= 3 ? `${sessionCount}차시 심화형` : `${sessionCount}차시 통합형`,
+    all:
+      sessionCount === 1
+        ? '1차시 집중형'
+        : sessionCount === 2
+          ? '2차시 통합형'
+          : sessionCount === 3
+            ? '3차시 심화형'
+            : `${sessionCount}차시 심화 확장형`,
     session1: '1차시 학생 탐구 학습지',
     session2: '2차시 학생 탐구 학습지',
     session3: '3차시 학생 탐구 학습지',
+    session4: '4차시 학생 발표·보완 학습지',
   };
 
   const displayTitle = input.topic.trim() || data.documentTitle;
@@ -427,9 +435,13 @@ export function buildReadingWorksheetBlocks(
       ? `[${scopeBadgeMap[sessionScope]}] 본 학습지는 차시별 수업 흐름에 맞춰 분배용으로 구성되었습니다.`
       : sessionCount === 1
         ? '[1차시(50분) 수업 흐름] 핵심 읽기·탐색(20분) → AI 질의·사실 검증(15분) → 핵심 정리·자기 점검(15분)'
-        : sessionCount >= 3
-          ? `[${sessionCount}차시 확장 수업 흐름] 1차시(자료 독해·질문 생성) → 2차시(AI 탐구·유형별 교차 검증) → 3차시(심화 쓰기·공유 발표·성찰)`
-          : '[2차시(100분) 수업 흐름] 1차시(자료 읽기·탐색 질문) → 2차시(AI 교차 검증·유형별 쓰기·성찰)';
+        : sessionCount === 2
+          ? '[2차시(100분) 수업 흐름] 1차시(자료 읽기·탐색 질문) → 2차시(AI 교차 검증·유형별 쓰기·성찰)'
+          : sessionCount === 3
+            ? '[3차시(150분) 확장 수업 흐름] 1차시(자료 독해·질문 생성) → 2차시(AI 탐구·유형별 교차 검증) → 3차시(심화 쓰기·공유 발표·성찰)'
+            : sessionCount === 4
+              ? `[4차시(200분) 심화 프로젝트 수업 흐름] 1차시(자료 독해·핵심 근거 탐색) → 2차시(AI 탐구·유형별 교차 검증) → 3차시(${LESSON_MODE_LABELS[input.lessonMode]} 구조화·심화 쓰기) → 4차시(공유 발표·동료 피드백·최종 보완 및 성찰)`
+              : `[${sessionCount}차시 장기 탐구 수업 흐름] 1차시(자료 독해·탐색 질문) → 2~${sessionCount - 2}차시(AI 심층 탐구·교차 검증·${LESSON_MODE_LABELS[input.lessonMode]} 활동) → ${sessionCount - 1}차시(심화 쓰기·초안 완성) → ${sessionCount}차시(공유 발표·동료 피드백·최종 성찰)`;
 
   const objectivePrefix =
     sessionScope === 'session1'
@@ -438,7 +450,9 @@ export function buildReadingWorksheetBlocks(
         ? '[2차시 배움 목표]'
         : sessionScope === 'session3'
           ? '[3차시 배움 목표]'
-          : '[오늘의 배움 목표]';
+          : sessionScope === 'session4'
+            ? '[4차시 배움 목표]'
+            : '[오늘의 배움 목표]';
 
   const objectiveBody =
     sessionScope === 'session1'
@@ -446,8 +460,10 @@ export function buildReadingWorksheetBlocks(
       : sessionScope === 'session2'
         ? `${input.objectives} (이번 2차시에서는 AI 프롬프트 질의·교차 검증과 ${LESSON_MODE_LABELS[input.lessonMode]} 구조화 활동을 수행합니다.)`
         : sessionScope === 'session3'
-          ? `${input.objectives} (이번 3차시에서는 탐구 근거를 종합해 최종 글을 쓰고 자기 점검 및 성찰을 마칩니다.)`
-          : input.objectives;
+          ? `${input.objectives} (${sessionCount >= 4 ? '이번 3차시에서는 탐구 근거를 종합해 모둠·개인 구조화 활동과 심화 글쓰기 초안을 완성합니다.' : '이번 3차시에서는 탐구 근거를 종합해 최종 글을 쓰고 자기 점검 및 성찰을 마칩니다.'})`
+          : sessionScope === 'session4'
+            ? `${input.objectives} (이번 4차시에서는 1~3차시 탐구·글쓰기 결과를 공유·발표하고 동료 피드백을 반영해 최종 보완 및 성찰을 완성합니다.)`
+            : input.objectives;
 
   blocks.push({
     type: 'meta_callout',
@@ -578,7 +594,7 @@ export function buildReadingWorksheetBlocks(
           type: 'question_card',
           id: 'q-session3-extra',
           number: effectiveQuestions.length + 1,
-          instruction: '3차시 확장 탐구를 위해 자료에서 확인되지 않은 추가 궁금증을 1가지 구체적으로 만드세요.',
+          instruction: `${sessionCount >= 4 ? `${sessionCount}차시` : '3차시'} 확장 탐구를 위해 자료에서 확인되지 않은 추가 궁금증을 1가지 구체적으로 만드세요.`,
           promptQuestion:
             '읽기 자료만으로 해결되지 않아 2차시 AI 탐구에서 검증해 보고 싶은 사실·통계·사례 질문을 조건(대상·기준·비교 축)을 넣어 1가지 작성하시오.',
           scaffoldHint:
@@ -710,7 +726,7 @@ export function buildReadingWorksheetBlocks(
   }
 
   // --------------------------------------------------------------------------
-  // Section 3: 나의 생각으로 쓰고 성찰하기 (all 또는 session3에 표시)
+  // Section 3: 나의 생각으로 쓰고 성찰하기 (all, session3 또는 session4에 표시)
   // --------------------------------------------------------------------------
   if (sessionScope === 'session3') {
     blocks.push({
@@ -719,7 +735,23 @@ export function buildReadingWorksheetBlocks(
       heading: '[1·2차시 활동 연결 안내]',
       paragraphs: [
         `주제: ${displayTitle}`,
-        `1·2차시 자료 탐색과 AI 교차 검증 결과를 종합하여, ${LESSON_MODE_LABELS[input.lessonMode]} 기준에 따라 최종 생각을 서술하고 자기 점검을 완료하세요.`,
+        sessionCount >= 4
+          ? `1·2차시 자료 탐색과 AI 교차 검증 결과를 종합하여, ${LESSON_MODE_LABELS[input.lessonMode]} 구조화 활동표와 심화 글쓰기 초안을 작성하세요. (4차시에 동료 공유 및 최종 보완으로 이어집니다.)`
+          : `1·2차시 자료 탐색과 AI 교차 검증 결과를 종합하여, ${LESSON_MODE_LABELS[input.lessonMode]} 기준에 따라 최종 생각을 서술하고 자기 점검을 완료하세요.`,
+      ],
+      mutedStyle: true,
+      marginBottomPx: 12,
+    });
+  }
+
+  if (sessionScope === 'session4') {
+    blocks.push({
+      type: 'prose_card',
+      id: 'rw-s4-bridge',
+      heading: '[1~3차시 활동 연결 안내 · 발표 및 최종 보완]',
+      paragraphs: [
+        `주제: ${displayTitle}`,
+        `1~3차시 동안 완성한 자료 분석·AI 교차 검증·글쓰기 초안을 바탕으로 친구·모둠과 공유 발표하고, 피드백을 반영해 최종 성찰과 자기 점검을 마칩니다.`,
       ],
       mutedStyle: true,
       marginBottomPx: 12,
@@ -733,9 +765,11 @@ export function buildReadingWorksheetBlocks(
 
   if (includeWritingSection) {
     const writingRightLabel =
-      sessionScope === 'all' && sessionCount >= 3
-        ? `3차시 활동 · ${modeAdaptation.activityLabel}`
-        : modeAdaptation.activityLabel;
+      sessionScope === 'all' && sessionCount >= 4
+        ? `3~${sessionCount}차시 활동 · ${modeAdaptation.activityLabel}`
+        : sessionScope === 'all' && sessionCount === 3
+          ? `3차시 활동 · ${modeAdaptation.activityLabel}`
+          : modeAdaptation.activityLabel;
 
     const writingGuide = modeAdaptation.writingPrompt || data.writingReflectionSection.writingPrompt;
 
@@ -809,12 +843,15 @@ export function buildReadingWorksheetBlocks(
       });
     });
 
-    if (sessionCount >= 3 || sessionScope === 'session3') {
+    if (sessionCount === 3 || (sessionScope === 'all' && sessionCount >= 4) || (sessionScope === 'session3' && sessionCount < 4)) {
       blocks.push({
         type: 'table_block',
         id: 'rw-s3-peer-share',
         sectionId: data.writingReflectionSection.id,
-        title: '3차시 확장 활동: 동료 의견 교류 및 보완 기록표',
+        title:
+          sessionCount >= 4
+            ? `${sessionCount}차시 확장 활동: 발표 공유 · 상호 피드백 및 최종 보완 기록표`
+            : '3차시 확장 활동: 동료 의견 교류 및 보완 기록표',
         subtitle: '친구 또는 다른 모둠의 결과물을 확인하고 배운 점과 보완할 점을 기록합니다.',
         headers: ['확인 대상 (학생/모둠)', '인상 깊었던 근거 또는 아이디어', '내 결과물에 반영할 보완점'],
         colWidths: ['24%', '38%', '38%'],
@@ -842,13 +879,56 @@ export function buildReadingWorksheetBlocks(
     });
   }
 
+  // 4차시 단독 학습지(session4)일 때 발표 공유·최종 수정·성찰 블록 구성
+  if (sessionScope === 'session4' && data.writingReflectionSection.visible && visibility.writingReflection) {
+    blocks.push({
+      type: 'section_heading',
+      id: 'sec-s4-presentation',
+      sectionId: data.writingReflectionSection.id,
+      title: '3-2. 발표 공유 · 동료 피드백 및 최종 보완 (4차시)',
+      rightLabel: `4차시 활동 · ${modeAdaptation.activityLabel}`,
+      guideText: '발표에서 들은 동료의 시각과 보완 제안을 기록한 뒤, 자신의 최종 결론을 완성하세요.',
+      keepWithNext: true,
+      marginBottomPx: 10,
+    });
+
+    blocks.push({
+      type: 'table_block',
+      id: 'rw-s4-peer-share',
+      sectionId: data.writingReflectionSection.id,
+      title: '4차시 확장 활동: 발표 공유 · 상호 피드백 및 최종 보완 기록표',
+      subtitle: '친구 또는 다른 모둠의 발표를 듣고 인상 깊었던 근거와 내 글에 반영할 보완점을 정리합니다.',
+      headers: ['발표 대상 (학생/모둠)', '인상 깊었던 근거 또는 아이디어', '내 결과물에 반영할 보완점'],
+      colWidths: ['24%', '38%', '38%'],
+      rows: [
+        [{ content: '공유 사례 ①', isHeaderCell: true }, { content: ' \n ' }, { content: ' \n ' }],
+        [{ content: '공유 사례 ②', isHeaderCell: true }, { content: ' \n ' }, { content: ' \n ' }],
+        [{ content: '교사·동료 질문 메모', isHeaderCell: true }, { content: ' \n ' }, { content: ' \n ' }],
+      ],
+      marginBottomPx: 12,
+    });
+
+    blocks.push({
+      type: 'writing_box',
+      id: 'rw-s4-final-revision',
+      prompt: '[4차시 최종 보완 및 성찰] 동료 피드백을 반영해 수정한 핵심 내용과 수업 전체 성찰을 작성하세요.',
+      linesCount: 5,
+      marginBottomPx: 16,
+    });
+  }
+
   // --------------------------------------------------------------------------
-  // Section 4: 오늘의 자기 점검 (all 또는 session3에 표시)
+  // Section 4: 오늘의 자기 점검 (all, 3차시 이하의 session3, 또는 session4에 표시)
   // --------------------------------------------------------------------------
+  const showFinalChecks =
+    sessionScope === 'all' ||
+    sessionScope === 'session4' ||
+    (sessionScope === 'session3' && sessionCount < 4);
+
   if (
     data.selfCheckSection.visible &&
     visibility.selfCheck &&
-    (sessionScope === 'all' || sessionScope === 'session3')
+    showFinalChecks
   ) {
     blocks.push({
       type: 'section_heading',
@@ -879,12 +959,12 @@ export function buildReadingWorksheetBlocks(
   }
 
   // --------------------------------------------------------------------------
-  // Section 5: 교사 피드백 (all 또는 session3에 표시)
+  // Section 5: 교사 피드백 (all, 3차시 이하의 session3, 또는 session4에 표시)
   // --------------------------------------------------------------------------
   if (
     data.teacherFeedbackSection.visible &&
     visibility.teacherFeedback &&
-    (sessionScope === 'all' || sessionScope === 'session3')
+    showFinalChecks
   ) {
     blocks.push({
       type: 'section_heading',
