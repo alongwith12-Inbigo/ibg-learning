@@ -14,7 +14,6 @@ import {
   DEFAULT_PROJECT_VISIBILITY,
   DEFAULT_READING_VISIBILITY,
   DocOrientation,
-  parseSessionCount,
 } from '../utils/docBlocks';
 import { LessonInputForm } from './LessonInputForm';
 import { PromptPastePanel } from './PromptPastePanel';
@@ -22,11 +21,19 @@ import { DocumentBodyEditor } from './DocumentBodyEditor';
 import { A4DocumentShell } from './preview/A4DocumentShell';
 import { ReadingWorksheetPreview } from './preview/ReadingWorksheetPreview';
 import { VocationalProjectPreview } from './preview/VocationalProjectPreview';
+import { StepTabs } from '../../../shell/ui/StepTabs';
 
 type LeftWorkspaceTab = 'input' | 'prompt' | 'edit';
 
+const WORKSPACE_STEP_TABS: { id: LeftWorkspaceTab; label: string }[] = [
+  { id: 'input', label: '1. 조건 입력' },
+  { id: 'prompt', label: '2. 프롬프트·붙여넣기' },
+  { id: 'edit', label: '3. 본문 직접 수정' },
+];
+
 interface WorkspaceViewProps {
   documentType: DocumentType;
+  accentColor: string;
   activeDocument: LessonDocumentPayload;
   presets: SamplePreset[];
   activePresetId: string;
@@ -35,12 +42,12 @@ interface WorkspaceViewProps {
   onChangeInput: (updated: CommonLessonInput) => void;
   onUpdateDocument: (updated: LessonDocumentPayload) => void;
   onSelectPreset: (presetId: string) => void;
-  onChangeDocumentType: (type: DocumentType) => void;
   onPrint: () => void;
 }
 
 export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   documentType,
+  accentColor,
   activeDocument,
   presets,
   activePresetId,
@@ -49,7 +56,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   onChangeInput,
   onUpdateDocument,
   onSelectPreset,
-  onChangeDocumentType,
   onPrint,
 }) => {
   const [leftTab, setLeftTab] = useState<LeftWorkspaceTab>('input');
@@ -70,8 +76,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     DEFAULT_PROJECT_VISIBILITY
   );
 
-  const sessionCount = parseSessionCount(activeDocument.input.sessions);
-
   // 프리셋이나 문서 유형이 바뀔 때 용지 방향·배치·차시 옵션을 기본값으로 초기화
   useEffect(() => {
     setOrientation(activeDocument.layoutOptions?.orientation ?? 'portrait');
@@ -79,12 +83,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     setSessionScope('all');
     setProjectOutputTarget('teacher_plan');
   }, [activeDocument.id, activeDocument.layoutOptions?.orientation]);
-
-  useEffect(() => {
-    if (sessionCount < 4 && sessionScope === 'session4') {
-      setSessionScope('all');
-    }
-  }, [sessionCount, sessionScope]);
 
   const showForm = layoutMode === 'split' || layoutMode === 'form';
   const showPreview = layoutMode === 'split' || layoutMode === 'preview';
@@ -111,45 +109,17 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             }`}
           >
             {/* 3-Step Tab Bar */}
-            <div className="grid grid-cols-3 gap-1 p-1 bg-white border border-slate-200 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setLeftTab('input')}
-                className={`py-2 px-2 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                  leftTab === 'input'
-                    ? 'bg-[#1E3A5F] text-white font-semibold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`}
-              >
-                1. 조건 입력
-              </button>
-              <button
-                type="button"
-                onClick={() => setLeftTab('prompt')}
-                className={`py-2 px-2 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                  leftTab === 'prompt'
-                    ? 'bg-[#1E3A5F] text-white font-semibold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`}
-              >
-                2. 프롬프트·붙여넣기
-              </button>
-              <button
-                type="button"
-                onClick={() => setLeftTab('edit')}
-                className={`py-2 px-2 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                  leftTab === 'edit'
-                    ? 'bg-[#1E3A5F] text-white font-semibold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`}
-              >
-                3. 본문 직접 수정
-              </button>
-            </div>
+            <StepTabs
+              items={WORKSPACE_STEP_TABS}
+              activeId={leftTab}
+              onChange={setLeftTab}
+              accentColor={accentColor}
+            />
 
             {leftTab === 'input' && (
               <LessonInputForm
                 documentType={documentType}
+                accentColor={accentColor}
                 input={activeDocument.input}
                 presets={presets}
                 activePresetId={activePresetId}
@@ -159,7 +129,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 onChangeReadingVisibility={setReadingVisibility}
                 onChangeProjectVisibility={setProjectVisibility}
                 onSelectPreset={onSelectPreset}
-                onChangeDocumentType={onChangeDocumentType}
                 onGoToPrompt={() => setLeftTab('prompt')}
               />
             )}
@@ -167,6 +136,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             {leftTab === 'prompt' && (
               <PromptPastePanel
                 documentType={documentType}
+                accentColor={accentColor}
                 activeDocument={activeDocument}
                 readingVisibility={readingVisibility}
                 projectVisibility={projectVisibility}
@@ -188,7 +158,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onChangeLayoutMode('split')}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-[#1E3A5F] rounded-lg hover:bg-[#162C49] transition-colors cursor-pointer"
+                  style={{ backgroundColor: accentColor }}
+                  className="px-4 py-2 text-sm font-semibold text-white rounded-lg hover:opacity-95 transition-opacity cursor-pointer"
                 >
                   분할 화면에서 A4 미리보기 확인
                 </button>
@@ -202,6 +173,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           <section className="min-w-0 w-full">
             <A4DocumentShell
               documentType={documentType}
+              accentColor={accentColor}
               zoom={effectiveZoom}
               onChangeZoom={setZoom}
               layoutMode={layoutMode}
@@ -211,7 +183,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               pageCount={pageCount}
               includeTeacherNotes={includeTeacherNotes}
               onChangeIncludeTeacherNotes={setIncludeTeacherNotes}
-              sessionCount={sessionCount}
               sessionScope={sessionScope}
               onChangeSessionScope={setSessionScope}
               projectOutputTarget={projectOutputTarget}

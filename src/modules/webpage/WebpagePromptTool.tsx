@@ -1,0 +1,244 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertCircle, Check, ClipboardCopy, Download, Info } from 'lucide-react';
+import { getToolModuleById } from '../../shell/modules';
+import { StepTabs } from '../../shell/ui/StepTabs';
+import { buildWebpageGenerationPrompt } from './promptBuilder';
+import {
+  createDefaultWebpageState,
+  loadWebpageState,
+  saveWebpageState,
+} from './storage';
+import { WEBPAGE_TYPE_LABELS, WebpageToolState } from './types';
+import { validateWebpageState } from './validation';
+import { WebpageDesignTab } from './WebpageDesignTab';
+import { WebpageMaterialTab } from './WebpageMaterialTab';
+import { WebpageTypeTab } from './WebpageTypeTab';
+
+interface WebpagePromptToolProps {
+  onGoHome?: () => void;
+}
+
+type WebpageTabId = 'material' | 'type' | 'design';
+
+const WEBPAGE_TABS: { id: WebpageTabId; label: string }[] = [
+  { id: 'material', label: '1. 학습자료' },
+  { id: 'type', label: '2. 유형·세부 옵션' },
+  { id: 'design', label: '3. 디자인·추가 요소' },
+];
+
+export const WebpagePromptTool: React.FC<WebpagePromptToolProps> = () => {
+  const tool = getToolModuleById('webpage');
+  const accentColor = tool.accentColor;
+
+  const [state, setState] = useState<WebpageToolState>(() => loadWebpageState());
+  const [activeTab, setActiveTab] = useState<WebpageTabId>('material');
+  const [copied, setCopied] = useState(false);
+  const [copyBlockedNotice, setCopyBlockedNotice] = useState(false);
+
+  // Persist exclusively to suup_studio:webpage:state:v2
+  useEffect(() => {
+    saveWebpageState(state);
+  }, [state]);
+
+  const promptText = useMemo(() => buildWebpageGenerationPrompt(state), [state]);
+  const validation = useMemo(() => validateWebpageState(state), [state]);
+
+  const handleCopyPrompt = async () => {
+    setCopyBlockedNotice(false);
+    try {
+      await navigator.clipboard.writeText(promptText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopyBlockedNotice(true);
+    }
+  };
+
+  const handleDownloadTxt = () => {
+    const safeName = (state.material.title.trim() || WEBPAGE_TYPE_LABELS[state.selectedType])
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .slice(0, 48);
+    const filename = `웹페이지_프롬프트_${safeName}.txt`;
+    const blob = new Blob([promptText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const materialCharCount =
+    state.material.deliveryMode === 'paste'
+      ? state.material.content.length
+      : state.material.attachmentDescription.length;
+
+  return (
+    <main className="max-w-[1440px] mx-auto px-6 py-6">
+      <div className="grid grid-cols-1 xl:grid-cols-[500px_minmax(0,1fr)] gap-6 items-start">
+        {/* Left Pane (~500px): 3 Tabs */}
+        <section className="space-y-3 w-full">
+          <StepTabs
+            items={WEBPAGE_TABS}
+            activeId={activeTab}
+            onChange={setActiveTab}
+            accentColor={accentColor}
+          />
+
+          {activeTab === 'material' && (
+            <WebpageMaterialTab
+              material={state.material}
+              accentColor={accentColor}
+              onChangeMaterial={(material) => setState((prev) => ({ ...prev, material }))}
+            />
+          )}
+
+          {activeTab === 'type' && (
+            <WebpageTypeTab
+              selectedType={state.selectedType}
+              typeOptions={state.typeOptions}
+              accentColor={accentColor}
+              onChangeType={(selectedType) => setState((prev) => ({ ...prev, selectedType }))}
+              onChangeTypeOptions={(typeOptions) =>
+                setState((prev) => ({ ...prev, typeOptions }))
+              }
+            />
+          )}
+
+          {activeTab === 'design' && (
+            <WebpageDesignTab
+              design={state.design}
+              accentColor={accentColor}
+              onChangeDesign={(design) => setState((prev) => ({ ...prev, design }))}
+              onResetAll={() => {
+                setState(createDefaultWebpageState());
+                setActiveTab('material');
+              }}
+            />
+          )}
+        </section>
+
+        {/* Right Pane: Completed Prompt & Usage Guide */}
+        <section className="min-w-0 w-full space-y-4">
+          {/* Prompt Toolbar */}
+          <div className="bg-white border border-slate-200 rounded-xl px-5 py-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-slate-900">완성 프롬프트</h2>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5 tabular-nums">
+                  <span className="font-semibold" style={{ color: accentColor }}>
+                    {WEBPAGE_TYPE_LABELS[state.selectedType]}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {state.material.deliveryMode === 'paste' ? '자료' : '첨부 설명'}{' '}
+                    {materialCharCount.toLocaleString()}자
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>프롬프트 {promptText.length.toLocaleString()}자</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleDownloadTxt}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>텍스트로 저장</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCopyPrompt}
+                  style={{ backgroundColor: accentColor }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white rounded-lg hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>복사 완료!</span>
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardCopy className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>프롬프트 복사</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Warnings & Tips */}
+            {validation.warnings.length > 0 && (
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1">
+                {validation.warnings.map((w, idx) => (
+                  <div key={idx} className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{w}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {validation.tips.length > 0 && (
+              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                {validation.tips.map((t, idx) => (
+                  <div key={idx} className="flex items-start gap-2">
+                    <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{t}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {copyBlockedNotice && (
+              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  브라우저 보안 설정으로 자동 복사가 막혀 있습니다. 아래 프롬프트 칸을 한 번 눌러 전체 선택된 상태에서 <strong>Ctrl+C(또는 Mac Cmd+C)</strong>를 눌러 직접 복사해 주세요.
+                </span>
+              </div>
+            )}
+
+            {/* Read-only Full Prompt Box */}
+            <textarea
+              readOnly
+              rows={20}
+              value={promptText}
+              onFocus={(e) => e.target.select()}
+              onClick={(e) => e.currentTarget.select()}
+              aria-label="완성된 웹페이지 생성 프롬프트"
+              className="w-full p-3.5 text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg text-slate-800 leading-relaxed focus:outline-none focus:border-[#5B3E8E]"
+            />
+          </div>
+
+          {/* 5-Line Usage Guide */}
+          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-2.5">
+            <h3 className="text-xs font-bold text-slate-900">이렇게 쓰세요</h3>
+            <ol className="space-y-1.5 text-xs text-slate-700 leading-relaxed list-decimal pl-5">
+              <li>
+                위 <strong>프롬프트 복사</strong> 버튼을 눌러 생성된 프롬프트를 복사합니다.
+              </li>
+              <li>
+                Claude·Gemini·ChatGPT 대화창에 붙여넣어 실행합니다. (&apos;AI에 파일로 첨부&apos; 방식이면 자료 파일을 함께 올리세요.)
+              </li>
+              <li>
+                AI가 만든 웹페이지를 미리 보기에서 바로 확인합니다. (Claude는 오른쪽 화면, Gemini·ChatGPT는 캔버스 기능 활용)
+              </li>
+              <li>
+                코드를 복사해 메모장 등에 붙여넣은 뒤 파일 이름 끝을 <strong>.html</strong>로 저장해 더블클릭으로 실행합니다.
+              </li>
+              <li>
+                내용이나 디자인을 고치고 싶다면 같은 대화창에서 이어서 수정 요청을 하면 됩니다.
+              </li>
+            </ol>
+          </section>
+        </section>
+      </div>
+    </main>
+  );
+};

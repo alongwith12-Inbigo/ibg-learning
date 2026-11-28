@@ -3,7 +3,6 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  ClipboardCopy,
   Download,
   FileUp,
   Sparkles,
@@ -20,9 +19,11 @@ import {
 import { buildAiGenerationPrompt } from '../utils/promptBuilder';
 import { parseAiPasteToDocument, parseImportedJsonFile } from '../utils/documentAdapter';
 import { resolveDifficultyLevel } from '../utils/docBlocks';
+import { CopyActionButton } from '../../../shell/ui/CopyActionButton';
 
 interface PromptPastePanelProps {
   documentType: DocumentType;
+  accentColor?: string;
   activeDocument: LessonDocumentPayload;
   readingVisibility: ReadingSectionVisibility;
   projectVisibility: ProjectSectionVisibility;
@@ -32,6 +33,7 @@ interface PromptPastePanelProps {
 
 export const PromptPastePanel: React.FC<PromptPastePanelProps> = ({
   documentType,
+  accentColor = '#1E3A5F',
   activeDocument,
   readingVisibility,
   projectVisibility,
@@ -166,23 +168,13 @@ export const PromptPastePanel: React.FC<PromptPastePanelProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
+        <CopyActionButton
+          copied={copied}
+          label="맞춤형 AI 프롬프트 복사하기"
+          copiedLabel="프롬프트 복사 완료! ChatGPT·Gemini에 붙여넣으세요"
           onClick={handleCopyPrompt}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#1E3A5F] rounded-lg hover:bg-[#162C49] transition-colors cursor-pointer"
-        >
-          {copied ? (
-            <>
-              <Check className="w-4 h-4" aria-hidden="true" />
-              <span>프롬프트 복사 완료! ChatGPT·Gemini에 붙여넣으세요</span>
-            </>
-          ) : (
-            <>
-              <ClipboardCopy className="w-4 h-4" aria-hidden="true" />
-              <span>맞춤형 AI 프롬프트 복사하기</span>
-            </>
-          )}
-        </button>
+          accentColor={accentColor}
+        />
 
         <button
           type="button"
@@ -206,14 +198,6 @@ export const PromptPastePanel: React.FC<PromptPastePanelProps> = ({
             className="w-full p-3 text-[11px] font-mono bg-slate-50 border border-slate-300 rounded-lg text-slate-700 leading-relaxed focus:outline-none"
           />
         )}
-
-        <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5 text-[11px] text-slate-700 leading-relaxed">
-          <div className="font-semibold text-slate-900">이용 순서 안내</div>
-          <div>1. 위 &apos;맞춤형 AI 프롬프트 복사하기&apos; 버튼을 누릅니다.</div>
-          <div>2. ChatGPT 또는 Gemini 새 대화창에 붙여넣고(Ctrl+V) 실행합니다.</div>
-          <div>3. AI가 만든 코드 상자 오른쪽 위의 [코드 복사] 버튼을 누릅니다. (전체 답변을 복사해도 자동 인식됩니다)</div>
-          <div>4. 아래 입력창에 붙여넣고 &apos;붙여넣은 결과로 A4 문서 구성하기&apos;를 누릅니다.</div>
-        </div>
       </section>
 
       {/* Step 2: Paste AI Output */}
@@ -248,7 +232,8 @@ export const PromptPastePanel: React.FC<PromptPastePanelProps> = ({
           type="button"
           onClick={handleApplyPastedAiResult}
           disabled={!pasteText.trim()}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#1E3A5F] rounded-lg hover:bg-[#162C49] disabled:bg-slate-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          style={pasteText.trim() ? { backgroundColor: accentColor } : undefined}
+          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white rounded-lg hover:opacity-95 disabled:bg-slate-300 disabled:cursor-not-allowed transition-opacity cursor-pointer"
         >
           <Sparkles className="w-4 h-4" aria-hidden="true" />
           <span>붙여넣은 결과로 A4 문서 구성하기</span>

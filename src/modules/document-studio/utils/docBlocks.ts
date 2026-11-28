@@ -261,9 +261,81 @@ export function parseSessionCount(sessionsStr: string): number {
   const anyNum = sessionsStr.match(/(\d+)/);
   if (anyNum) {
     const n = Number(anyNum[1]);
-    if (Number.isFinite(n) && n >= 1 && n <= 20) return n;
+    if (Number.isFinite(n) && n >= 1 && n <= 30) return n;
   }
   return 2;
+}
+
+export interface SessionTimingSummary {
+  sessionCount: number;
+  perSessionMinutes: number | null;
+  totalMinutes: number | null;
+  label: string;
+}
+
+export function resolveSessionTiming(
+  sessionsStr: string,
+  sessionMinutesStr?: string
+): SessionTimingSummary {
+  const sessionCount = parseSessionCount(sessionsStr);
+  const minsText = (sessionMinutesStr ?? '').trim();
+
+  const perTimesMatch = minsText.match(/(\d+)\s*분\s*[×x*]\s*(\d+)/);
+  if (perTimesMatch) {
+    const per = Number(perTimesMatch[1]);
+    if (Number.isFinite(per) && per > 0) {
+      const total = per * sessionCount;
+      return {
+        sessionCount,
+        perSessionMinutes: per,
+        totalMinutes: total,
+        label: `총 ${total}분 (${per}분 × ${sessionCount}차시)`,
+      };
+    }
+  }
+
+  const sessionsMinMatch = sessionsStr.match(/(\d+)\s*분/);
+  if (sessionsMinMatch) {
+    const total = Number(sessionsMinMatch[1]);
+    if (Number.isFinite(total) && total > 0) {
+      const per = Math.round(total / sessionCount);
+      return {
+        sessionCount,
+        perSessionMinutes: per,
+        totalMinutes: total,
+        label: `총 ${total}분`,
+      };
+    }
+  }
+
+  const singleMinMatch = minsText.match(/(\d+)\s*분/);
+  if (singleMinMatch) {
+    const num = Number(singleMinMatch[1]);
+    if (Number.isFinite(num) && num > 0) {
+      if (num <= 70 && sessionCount > 1) {
+        const total = num * sessionCount;
+        return {
+          sessionCount,
+          perSessionMinutes: num,
+          totalMinutes: total,
+          label: `총 ${total}분 (${num}분 × ${sessionCount}차시)`,
+        };
+      }
+      return {
+        sessionCount,
+        perSessionMinutes: Math.round(num / sessionCount),
+        totalMinutes: num,
+        label: `총 ${num}분`,
+      };
+    }
+  }
+
+  return {
+    sessionCount,
+    perSessionMinutes: null,
+    totalMinutes: null,
+    label: `${sessionCount}차시`,
+  };
 }
 
 function detectNativeMode(data: ReadingWorksheetData): LessonMode {
@@ -430,18 +502,29 @@ export function buildReadingWorksheetBlocks(
     marginBottomPx: 12,
   });
 
+  const timing = resolveSessionTiming(input.sessions, input.sessionMinutes);
+  const totalTimeSuffix = timing.totalMinutes ? `(${timing.totalMinutes}분)` : '';
+  const oneSessionSplit = timing.totalMinutes
+    ? (() => {
+        const t1 = Math.round(timing.totalMinutes * 0.4);
+        const t2 = Math.round(timing.totalMinutes * 0.3);
+        const t3 = Math.max(timing.totalMinutes - t1 - t2, 5);
+        return `[1차시(${timing.totalMinutes}분) 수업 흐름] 핵심 읽기·탐색(${t1}분) → AI 질의·사실 검증(${t2}분) → 핵심 정리·자기 점검(${t3}분)`;
+      })()
+    : '[1차시 수업 흐름] 핵심 읽기·탐색 → AI 질의·사실 검증 → 핵심 정리·자기 점검';
+
   const sessionFlowNotice =
     sessionScope !== 'all'
       ? `[${scopeBadgeMap[sessionScope]}] 본 학습지는 차시별 수업 흐름에 맞춰 분배용으로 구성되었습니다.`
       : sessionCount === 1
-        ? '[1차시(50분) 수업 흐름] 핵심 읽기·탐색(20분) → AI 질의·사실 검증(15분) → 핵심 정리·자기 점검(15분)'
+        ? oneSessionSplit
         : sessionCount === 2
-          ? '[2차시(100분) 수업 흐름] 1차시(자료 읽기·탐색 질문) → 2차시(AI 교차 검증·유형별 쓰기·성찰)'
+          ? `[2차시${totalTimeSuffix} 수업 흐름] 1차시(자료 읽기·탐색 질문) → 2차시(AI 교차 검증·유형별 쓰기·성찰)`
           : sessionCount === 3
-            ? '[3차시(150분) 확장 수업 흐름] 1차시(자료 독해·질문 생성) → 2차시(AI 탐구·유형별 교차 검증) → 3차시(심화 쓰기·공유 발표·성찰)'
+            ? `[3차시${totalTimeSuffix} 확장 수업 흐름] 1차시(자료 독해·질문 생성) → 2차시(AI 탐구·유형별 교차 검증) → 3차시(심화 쓰기·공유 발표·성찰)`
             : sessionCount === 4
-              ? `[4차시(200분) 심화 프로젝트 수업 흐름] 1차시(자료 독해·핵심 근거 탐색) → 2차시(AI 탐구·유형별 교차 검증) → 3차시(${LESSON_MODE_LABELS[input.lessonMode]} 구조화·심화 쓰기) → 4차시(공유 발표·동료 피드백·최종 보완 및 성찰)`
-              : `[${sessionCount}차시 장기 탐구 수업 흐름] 1차시(자료 독해·탐색 질문) → 2~${sessionCount - 2}차시(AI 심층 탐구·교차 검증·${LESSON_MODE_LABELS[input.lessonMode]} 활동) → ${sessionCount - 1}차시(심화 쓰기·초안 완성) → ${sessionCount}차시(공유 발표·동료 피드백·최종 성찰)`;
+              ? `[4차시${totalTimeSuffix} 심화 프로젝트 수업 흐름] 1차시(자료 독해·핵심 근거 탐색) → 2차시(AI 탐구·유형별 교차 검증) → 3차시(${LESSON_MODE_LABELS[input.lessonMode]} 구조화·심화 쓰기) → 4차시(공유 발표·동료 피드백·최종 보완 및 성찰)`
+              : `[${sessionCount}차시${totalTimeSuffix} 장기 탐구 수업 흐름] 1차시(자료 독해·탐색 질문) → 2~${sessionCount - 2}차시(AI 심층 탐구·교차 검증·${LESSON_MODE_LABELS[input.lessonMode]} 활동) → ${sessionCount - 1}차시(심화 쓰기·초안 완성) → ${sessionCount}차시(공유 발표·동료 피드백·최종 성찰)`;
 
   const objectivePrefix =
     sessionScope === 'session1'

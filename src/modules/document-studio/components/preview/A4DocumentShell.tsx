@@ -10,6 +10,7 @@ import { DocOrientation } from '../../utils/docBlocks';
 
 interface A4DocumentShellProps {
   documentType: DocumentType;
+  accentColor?: string;
   zoom: number;
   onChangeZoom: (zoom: number) => void;
   layoutMode: WorkspaceLayoutMode;
@@ -20,7 +21,6 @@ interface A4DocumentShellProps {
   // Reading worksheet options
   includeTeacherNotes: boolean;
   onChangeIncludeTeacherNotes: (value: boolean) => void;
-  sessionCount?: number;
   sessionScope: SessionScope;
   onChangeSessionScope: (scope: SessionScope) => void;
   // Vocational project options
@@ -45,11 +45,11 @@ const SESSION_SCOPE_OPTIONS: { value: SessionScope; label: string }[] = [
   { value: 'session1', label: '1차시' },
   { value: 'session2', label: '2차시' },
   { value: 'session3', label: '3차시' },
-  { value: 'session4', label: '4차시' },
 ];
 
 export const A4DocumentShell: React.FC<A4DocumentShellProps> = ({
   documentType,
+  accentColor = '#1E3A5F',
   zoom,
   onChangeZoom,
   layoutMode,
@@ -59,7 +59,6 @@ export const A4DocumentShell: React.FC<A4DocumentShellProps> = ({
   pageCount,
   includeTeacherNotes,
   onChangeIncludeTeacherNotes,
-  sessionCount = 3,
   sessionScope,
   onChangeSessionScope,
   projectOutputTarget,
@@ -70,10 +69,6 @@ export const A4DocumentShell: React.FC<A4DocumentShellProps> = ({
   documentLabel,
   children,
 }) => {
-  const visibleScopeOptions =
-    sessionCount >= 4
-      ? SESSION_SCOPE_OPTIONS
-      : SESSION_SCOPE_OPTIONS.filter((opt) => opt.value !== 'session4');
   return (
     <div className="flex flex-col h-full">
       {/* Preview Toolbar */}
@@ -84,7 +79,10 @@ export const A4DocumentShell: React.FC<A4DocumentShellProps> = ({
               A4 자동 조판 미리보기
             </span>
             <span className="text-xs text-slate-400" aria-hidden="true">·</span>
-            <span className="text-xs font-semibold text-[#1E3A5F] tabular-nums whitespace-nowrap">
+            <span
+              className="text-xs font-semibold tabular-nums whitespace-nowrap"
+              style={{ color: accentColor }}
+            >
               총 {pageCount}페이지
             </span>
             <span className="text-xs text-slate-400 hidden sm:inline" aria-hidden="true">·</span>
@@ -157,7 +155,8 @@ export const A4DocumentShell: React.FC<A4DocumentShellProps> = ({
             <button
               type="button"
               onClick={onPrint}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#1E3A5F] rounded-lg hover:bg-[#162C49] transition-colors cursor-pointer whitespace-nowrap"
+              style={{ backgroundColor: accentColor }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white rounded-lg hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               <span>인쇄 · PDF 저장</span>
@@ -203,7 +202,7 @@ export const A4DocumentShell: React.FC<A4DocumentShellProps> = ({
                 <div className="flex items-center gap-1.5">
                   <span className="text-slate-500 whitespace-nowrap">차시별 제작:</span>
                   <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md">
-                    {visibleScopeOptions.map((opt) => (
+                    {SESSION_SCOPE_OPTIONS.map((opt) => (
                       <button
                         key={opt.value}
                         type="button"

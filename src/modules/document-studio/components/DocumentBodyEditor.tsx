@@ -429,6 +429,7 @@ export const DocumentBodyEditor: React.FC<DocumentBodyEditorProps> = ({
               type="button"
               onClick={() => {
                 const nextNum = vp.sessionsSection.sessions.length + 1;
+                const defaultDuration = vp.sessionsSection.sessions[0]?.duration || '1차시 수업시간';
                 patchProject({
                   ...vp,
                   sessionsSection: {
@@ -439,9 +440,9 @@ export const DocumentBodyEditor: React.FC<DocumentBodyEditorProps> = ({
                         id: `ses-${Date.now()}`,
                         sessionLabel: `${nextNum}차시`,
                         title: `${nextNum}차시 활동 주제`,
-                        duration: '50분',
+                        duration: defaultDuration,
                         learningContent: '주요 학습 내용',
-                        studentActivities: ['[도입 10분] 안내', '[전개 30분] 실습', '[정리 10분] 점검'],
+                        studentActivities: ['[도입] 안내', '[전개] 실습', '[정리] 점검'],
                         teacherSupport: ['순회 지도 및 피드백'],
                         sessionOutput: '차시 산출물',
                       },

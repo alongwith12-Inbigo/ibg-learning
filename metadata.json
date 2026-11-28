@@ -1,6 +1,6 @@
 {
   "name": "수업설계 스튜디오",
-  "description": "AI 기반 교수·학습 자료 설계 도구 — 읽걷쓰AI 수업활동지와 직업계고 실무 프로젝트 수업 설계서를 작성하고 A4 양식으로 미리보기 및 인쇄할 수 있습니다.",
+  "description": "AI 기반 교수·학습 자료 및 디지털 콘텐츠 설계 도구 — 읽걷쓰AI 수업활동지, 직업계고 실무 프로젝트 설계서 및 디지털 수업 설계 프롬프트를 제공합니다.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

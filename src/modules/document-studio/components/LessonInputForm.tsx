@@ -20,6 +20,7 @@ import {
 
 interface LessonInputFormProps {
   documentType: DocumentType;
+  accentColor?: string;
   input: CommonLessonInput;
   presets: SamplePreset[];
   activePresetId: string;
@@ -29,7 +30,6 @@ interface LessonInputFormProps {
   onChangeReadingVisibility: (updated: ReadingSectionVisibility) => void;
   onChangeProjectVisibility: (updated: ProjectSectionVisibility) => void;
   onSelectPreset: (presetId: string) => void;
-  onChangeDocumentType: (type: DocumentType) => void;
   onGoToPrompt?: () => void;
 }
 
@@ -54,7 +54,7 @@ const AI_USAGE_OPTIONS: { value: AiUsageLevel; label: string }[] = [
 
 const GRADE_OPTIONS = ['1학년', '2학년', '3학년', '전학년/선택'];
 
-const READING_QUICK_SESSIONS = ['1차시 (50분)', '2차시 (100분)', '3차시 (150분)', '4차시 (200분)'];
+const READING_QUICK_SESSIONS = ['1차시 (50분)', '2차시 (100분)', '3차시 (150분)'];
 const PROJECT_QUICK_SESSIONS = ['2차시 (100분)', '4차시 (200분)', '6차시 (300분)', '8차시 (400분)'];
 
 const READING_VISIBILITY_OPTIONS: { key: keyof ReadingSectionVisibility; label: string; desc: string }[] = [
@@ -80,6 +80,7 @@ const PROJECT_VISIBILITY_OPTIONS: { key: keyof ProjectSectionVisibility; label: 
 
 export const LessonInputForm: React.FC<LessonInputFormProps> = ({
   documentType,
+  accentColor = '#1E3A5F',
   input,
   presets,
   activePresetId,
@@ -89,7 +90,6 @@ export const LessonInputForm: React.FC<LessonInputFormProps> = ({
   onChangeReadingVisibility,
   onChangeProjectVisibility,
   onSelectPreset,
-  onChangeDocumentType,
   onGoToPrompt,
 }) => {
   const [showAdvancedFields, setShowAdvancedFields] = useState(false);
@@ -147,38 +147,12 @@ export const LessonInputForm: React.FC<LessonInputFormProps> = ({
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
-      {/* Document Type Switcher */}
-      <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-200">
-        <div>
-          <h2 className="text-base font-bold text-slate-900">수업 정보 입력</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            입력·조절한 조건은 오른쪽 A4 문서 양식에 실시간 반영됩니다.
-          </p>
-        </div>
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0">
-          <button
-            type="button"
-            onClick={() => onChangeDocumentType('reading_worksheet')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-              documentType === 'reading_worksheet'
-                ? 'bg-white text-[#1E3A5F] shadow-xs font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            읽걷쓰AI 활동지
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeDocumentType('vocational_project')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-              documentType === 'vocational_project'
-                ? 'bg-white text-[#1E3A5F] shadow-xs font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            실무 프로젝트
-          </button>
-        </div>
+      {/* Header */}
+      <div className="pb-4 border-b border-slate-200">
+        <h2 className="text-base font-bold text-slate-900">수업 정보 입력</h2>
+        <p className="text-xs text-slate-500 mt-0.5">
+          입력·조절한 조건은 오른쪽 A4 문서 양식에 실시간 반영됩니다.
+        </p>
       </div>
 
       {/* Start Blank / Collapsible Sample Preset Selector */}
@@ -696,7 +670,8 @@ export const LessonInputForm: React.FC<LessonInputFormProps> = ({
         <button
           type="button"
           onClick={onGoToPrompt}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#1E3A5F] rounded-lg hover:bg-[#162C49] transition-colors cursor-pointer"
+          style={{ backgroundColor: accentColor }}
+          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white rounded-lg hover:opacity-95 transition-opacity cursor-pointer"
         >
           <span>입력한 조건으로 AI 프롬프트 생성 · 복사하기</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />

@@ -397,12 +397,11 @@ export function applyAiBodyToDocument(
  * ChatGPT / Gemini 응답 텍스트에서 JSON 객체만 안전하게 추출합니다.
  */
 export function extractJsonStringFromText(rawText: string): string | null {
-  const trimmed = rawText.replace(/\u200B/g, '').trim();
+  const trimmed = rawText.trim();
   if (!trimmed) return null;
 
-  const jsonFenceMatch = trimmed.match(/```json\s*([\s\S]*?)```/i);
-  const genericFenceMatch = jsonFenceMatch ? null : trimmed.match(/```\s*([\s\S]*?)```/);
-  const candidate = (jsonFenceMatch?.[1] ?? genericFenceMatch?.[1] ?? trimmed).trim();
+  const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenceMatch ? fenceMatch[1].trim() : trimmed;
 
   const firstBrace = candidate.indexOf('{');
   const lastBrace = candidate.lastIndexOf('}');
@@ -467,12 +466,14 @@ export function parseAiPasteToDocument(
   }
 
   if (detectedType !== currentDoc.documentType) {
+    const currentLabel =
+      currentDoc.documentType === 'reading_worksheet'
+        ? '읽걷쓰AI 수업활동지'
+        : '직업계고 실무 프로젝트 설계서';
     return {
       ok: false,
       errors: [
-        `현재 선택된 양식은 "${
-          currentDoc.documentType === 'reading_worksheet' ? '읽걷쓰AI 수업활동지' : '실무 프로젝트 설계서'
-        }"인데, 붙여넣은 JSON은 다른 문서 유형입니다. 상단에서 문서 유형을 맞추거나 해당 프롬프트로 다시 생성해 주세요.`,
+        `다른 도구용 결과입니다. 현재 열린 도구(${currentLabel})에 맞는 프롬프트 결과만 반영할 수 있으며, 다른 도구를 쓰려면 상단 '대문으로'에서 해당 도구를 선택해 주세요.`,
       ],
       warnings: [],
     };
@@ -541,7 +542,7 @@ export function parseAiPasteToDocument(
 }
 
 /**
- * 저장해 둔 JSON 파일(.json)을 불러와 전체 문서 페이로드로 복원합니다.
+ * 저장해 둔 JSON 파일(.json)을 불러와 현재 도구에 맞는 문서 페이로드로 복원합니다.
  */
 export function parseImportedJsonFile(
   rawText: string,
@@ -559,12 +560,41 @@ export function parseImportedJsonFile(
   try {
     const parsed = JSON.parse(jsonText) as Partial<LessonDocumentPayload>;
     if (parsed && parsed.input && (parsed.readingWorksheet || parsed.vocationalProject)) {
+      const fileType: DocumentType =
+        parsed.documentType === 'reading_worksheet' || parsed.documentType === 'vocational_project'
+          ? parsed.documentType
+          : parsed.readingWorksheet
+            ? 'reading_worksheet'
+            : 'vocational_project';
+
+      if (fileType !== fallbackDoc.documentType) {
+        const currentLabel =
+          fallbackDoc.documentType === 'reading_worksheet'
+            ? '읽걷쓰AI 수업활동지'
+            : '직업계고 실무 프로젝트 설계서';
+        return {
+          ok: false,
+          errors: [
+            `다른 도구용 결과입니다. 현재 열린 도구(${currentLabel})의 JSON 파일만 불러올 수 있습니다.`,
+          ],
+          warnings: [],
+        };
+      }
+
       const normalized = normalizeDocumentPayload(
         {
           ...fallbackDoc,
           ...parsed,
           id: `file-${Date.now()}`,
-          documentType: parsed.readingWorksheet ? 'reading_worksheet' : 'vocational_project',
+          documentType: fallbackDoc.documentType,
+          readingWorksheet:
+            fallbackDoc.documentType === 'reading_worksheet'
+              ? parsed.readingWorksheet
+              : undefined,
+          vocationalProject:
+            fallbackDoc.documentType === 'vocational_project'
+              ? parsed.vocationalProject
+              : undefined,
           input: { ...fallbackDoc.input, ...parsed.input },
         } as LessonDocumentPayload,
         'file_import'

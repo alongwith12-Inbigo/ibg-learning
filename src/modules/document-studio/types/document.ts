@@ -1,5 +1,11 @@
 export type DocumentType = 'reading_worksheet' | 'vocational_project';
 
+export type StudioType = DocumentType | 'quest_on' | 'webpage_builder';
+
+export type PromptLevel = 'basic' | 'detailed';
+
+export type PrintableOutputMode = 'direct_ai' | 'studio_json';
+
 export type StudentLevel = 'basic' | 'standard' | 'advanced';
 
 export type DifficultyDetail = 1 | 2 | 3 | 4 | 5;
