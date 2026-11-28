@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { AlertCircle, Check, ClipboardCopy, Download, Info } from 'lucide-react';
 import { getToolModuleById } from '../../shell/modules';
-import { StepTabs } from '../../shell/ui/StepTabs';
 import { buildWebpageGenerationPrompt } from './promptBuilder';
 import {
   createDefaultWebpageState,
@@ -18,20 +17,11 @@ interface WebpagePromptToolProps {
   onGoHome?: () => void;
 }
 
-type WebpageTabId = 'material' | 'type' | 'design';
-
-const WEBPAGE_TABS: { id: WebpageTabId; label: string }[] = [
-  { id: 'material', label: '1. 학습자료' },
-  { id: 'type', label: '2. 유형·세부 옵션' },
-  { id: 'design', label: '3. 디자인·추가 요소' },
-];
-
 export const WebpagePromptTool: React.FC<WebpagePromptToolProps> = () => {
   const tool = getToolModuleById('webpage');
   const accentColor = tool.accentColor;
 
   const [state, setState] = useState<WebpageToolState>(() => loadWebpageState());
-  const [activeTab, setActiveTab] = useState<WebpageTabId>('material');
   const [copied, setCopied] = useState(false);
   const [copyBlockedNotice, setCopyBlockedNotice] = useState(false);
 
@@ -75,50 +65,37 @@ export const WebpagePromptTool: React.FC<WebpagePromptToolProps> = () => {
   return (
     <main className="max-w-[1440px] mx-auto px-6 py-6">
       <div className="grid grid-cols-1 xl:grid-cols-[500px_minmax(0,1fr)] gap-6 items-start">
-        {/* Left Pane (~500px): 3 Tabs */}
-        <section className="space-y-3 w-full">
-          <StepTabs
-            items={WEBPAGE_TABS}
-            activeId={activeTab}
-            onChange={setActiveTab}
+        {/* Left Pane (~500px): Unified Single-Page Settings */}
+        <section className="space-y-4 w-full">
+          <WebpageMaterialTab
+            material={state.material}
             accentColor={accentColor}
+            onChangeMaterial={(material) => setState((prev) => ({ ...prev, material }))}
           />
 
-          {activeTab === 'material' && (
-            <WebpageMaterialTab
-              material={state.material}
-              accentColor={accentColor}
-              onChangeMaterial={(material) => setState((prev) => ({ ...prev, material }))}
-            />
-          )}
+          <WebpageTypeTab
+            selectedType={state.selectedType}
+            typeOptions={state.typeOptions}
+            accentColor={accentColor}
+            onChangeType={(selectedType) => setState((prev) => ({ ...prev, selectedType }))}
+            onChangeTypeOptions={(typeOptions) =>
+              setState((prev) => ({ ...prev, typeOptions }))
+            }
+          />
 
-          {activeTab === 'type' && (
-            <WebpageTypeTab
-              selectedType={state.selectedType}
-              typeOptions={state.typeOptions}
-              accentColor={accentColor}
-              onChangeType={(selectedType) => setState((prev) => ({ ...prev, selectedType }))}
-              onChangeTypeOptions={(typeOptions) =>
-                setState((prev) => ({ ...prev, typeOptions }))
-              }
-            />
-          )}
-
-          {activeTab === 'design' && (
-            <WebpageDesignTab
-              design={state.design}
-              accentColor={accentColor}
-              onChangeDesign={(design) => setState((prev) => ({ ...prev, design }))}
-              onResetAll={() => {
-                setState(createDefaultWebpageState());
-                setActiveTab('material');
-              }}
-            />
-          )}
+          <WebpageDesignTab
+            design={state.design}
+            accentColor={accentColor}
+            onChangeDesign={(design) => setState((prev) => ({ ...prev, design }))}
+            onResetAll={() => {
+              setState(createDefaultWebpageState());
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
         </section>
 
-        {/* Right Pane: Completed Prompt & Usage Guide */}
-        <section className="min-w-0 w-full space-y-4">
+        {/* Right Pane (Sticky on Desktop): Completed Prompt & Usage Guide */}
+        <section className="min-w-0 w-full space-y-4 xl:sticky xl:top-6">
           {/* Prompt Toolbar */}
           <div className="bg-white border border-slate-200 rounded-xl px-5 py-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">

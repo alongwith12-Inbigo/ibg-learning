@@ -83,9 +83,9 @@ export const WebpageDesignTab: React.FC<WebpageDesignTabProps> = ({
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
-      <div className="pb-4 border-b border-slate-200">
-        <h2 className="text-base font-bold text-slate-900">3. 디자인 및 추가 요소</h2>
+    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-5">
+      <div className="pb-3.5 border-b border-slate-200">
+        <h2 className="text-base font-bold text-slate-900">디자인 및 추가 요소</h2>
         <p className="text-xs text-slate-500 mt-0.5">
           수업 환경에 맞는 화면 분위기와 추가 기능을 고르고, 원하는 요청을 직접 추가하세요.
         </p>

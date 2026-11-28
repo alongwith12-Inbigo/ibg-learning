@@ -116,9 +116,9 @@ export const WebpageTypeTab: React.FC<WebpageTypeTabProps> = ({
   onChangeTypeOptions,
 }) => {
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
-      <div className="pb-4 border-b border-slate-200">
-        <h2 className="text-base font-bold text-slate-900">2. 웹페이지 유형 및 세부 옵션</h2>
+    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-5">
+      <div className="pb-3.5 border-b border-slate-200">
+        <h2 className="text-base font-bold text-slate-900">웹페이지 유형 및 세부 옵션</h2>
         <p className="text-xs text-slate-500 mt-0.5">
           유형별 세부 설정은 따로 기억되므로, 다른 유형을 눌렀다 돌아와도 기존 선택이 유지됩니다.
         </p>
