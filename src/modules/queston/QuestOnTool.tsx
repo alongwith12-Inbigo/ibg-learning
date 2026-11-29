@@ -1,31 +1,26 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { getToolModuleById } from '../../shell/modules';
-import { StepTabs } from '../../shell/ui/StepTabs';
 import {
   generateQuestOnStudentHtml,
   getQuestOnDownloadFilename,
   validateQuestOnLessonForDownload,
 } from './htmlGenerator';
-import { QuestOnAiTab } from './QuestOnAiTab';
 import { QuestOnInputTab } from './QuestOnInputTab';
 import {
   cloneSampleQuestOnLesson,
   createBlankQuestOnLesson,
 } from './sampleLesson';
 import { loadQuestOnState, saveQuestOnState } from './storage';
-import { QuestOnAiPromptOptions, QuestOnLesson } from './types';
+import {
+  QuestOnAiPromptOptions,
+  QuestOnLesson,
+  QuestOnMaterialCreationMode,
+} from './types';
 
 interface QuestOnToolProps {
   onGoHome?: () => void;
 }
-
-type QuestOnTabId = 'input' | 'ai';
-
-const QUESTON_TABS: { id: QuestOnTabId; label: string }[] = [
-  { id: 'input', label: '1. 수업 내용 입력' },
-  { id: 'ai', label: '2. AI로 채우기' },
-];
 
 export const QuestOnTool: React.FC<QuestOnToolProps> = () => {
   const tool = getToolModuleById('queston');
@@ -34,17 +29,19 @@ export const QuestOnTool: React.FC<QuestOnToolProps> = () => {
   const [initial] = useState(() => loadQuestOnState());
   const [lesson, setLesson] = useState<QuestOnLesson>(initial.lesson);
   const [aiOptions, setAiOptions] = useState<QuestOnAiPromptOptions>(initial.aiOptions);
-  const [activeTab, setActiveTab] = useState<QuestOnTabId>('input');
+  const [materialMode, setMaterialMode] = useState<QuestOnMaterialCreationMode>(
+    initial.materialMode ?? 'ai'
+  );
 
   const [debouncedHtml, setDebouncedHtml] = useState<string>(() =>
     generateQuestOnStudentHtml(initial.lesson)
   );
   const [isSyncingPreview, setIsSyncingPreview] = useState(false);
 
-  // Persist to suup_studio:queston:state:v2
+  // Persist exclusively to suup_studio:queston:state:v2
   useEffect(() => {
-    saveQuestOnState({ lesson, aiOptions });
-  }, [lesson, aiOptions]);
+    saveQuestOnState({ lesson, aiOptions, materialMode });
+  }, [lesson, aiOptions, materialMode]);
 
   // Debounce student HTML preview refresh by 0.5s after edits stop
   useEffect(() => {
@@ -81,41 +78,25 @@ export const QuestOnTool: React.FC<QuestOnToolProps> = () => {
   return (
     <main className="max-w-[1440px] mx-auto px-6 py-6">
       <div className="grid grid-cols-1 xl:grid-cols-[460px_minmax(0,1fr)] gap-6 items-start">
-        {/* Left Pane (~460px): Lesson Input / AI Fill */}
-        <section className="space-y-3 w-full">
-          <StepTabs
-            items={QUESTON_TABS}
-            activeId={activeTab}
-            onChange={setActiveTab}
+        {/* Left Pane (~460px): Unified Lesson & Inquiry Material Designer */}
+        <section className="w-full">
+          <QuestOnInputTab
+            lesson={lesson}
+            aiOptions={aiOptions}
+            materialMode={materialMode}
             accentColor={accentColor}
+            validation={validation}
+            onChangeLesson={setLesson}
+            onChangeAiOptions={setAiOptions}
+            onChangeMaterialMode={setMaterialMode}
+            onStartBlank={() => setLesson(createBlankQuestOnLesson())}
+            onLoadSample={() => setLesson(cloneSampleQuestOnLesson())}
+            onDownloadHtml={handleDownloadHtml}
           />
-
-          {activeTab === 'input' ? (
-            <QuestOnInputTab
-              lesson={lesson}
-              accentColor={accentColor}
-              validation={validation}
-              onChangeLesson={setLesson}
-              onStartBlank={() => setLesson(createBlankQuestOnLesson())}
-              onLoadSample={() => setLesson(cloneSampleQuestOnLesson())}
-              onDownloadHtml={handleDownloadHtml}
-            />
-          ) : (
-            <QuestOnAiTab
-              lesson={lesson}
-              aiOptions={aiOptions}
-              accentColor={accentColor}
-              onChangeAiOptions={setAiOptions}
-              onApplyParsedLesson={(nextLesson) => {
-                setLesson(nextLesson);
-              }}
-              onOpenInputTab={() => setActiveTab('input')}
-            />
-          )}
         </section>
 
-        {/* Right Pane: Live Student HTML Preview */}
-        <section className="min-w-0 w-full flex flex-col">
+        {/* Right Pane (Sticky on Desktop): Live Student HTML Preview */}
+        <section className="min-w-0 w-full flex flex-col xl:sticky xl:top-6">
           <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 mb-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <h2 className="text-sm font-bold text-slate-900 whitespace-nowrap">

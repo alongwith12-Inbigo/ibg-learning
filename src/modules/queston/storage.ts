@@ -2,7 +2,15 @@ import {
   cloneSampleQuestOnLesson,
   DEFAULT_QUESTON_AI_OPTIONS,
 } from './sampleLesson';
-import { QuestOnCard, QuestOnLesson, QuestOnPersistedState } from './types';
+import {
+  QuestOnAiPromptOptions,
+  QuestOnCard,
+  QuestOnLesson,
+  QuestOnMaterialComposition,
+  QuestOnMaterialCreationMode,
+  QuestOnPersistedState,
+  QuestOnStudentLevel,
+} from './types';
 
 export const QUESTON_STORAGE_KEY = 'suup_studio:queston:state:v2';
 
@@ -21,10 +29,34 @@ function sanitizeCards(cards: unknown, fallbackId: string): QuestOnCard[] {
   });
 }
 
+function parseStudentLevel(value: unknown): QuestOnStudentLevel {
+  if (value === 'basic' || value === 'standard' || value === 'advanced') {
+    return value;
+  }
+  return DEFAULT_QUESTON_AI_OPTIONS.studentLevel;
+}
+
+function parseMaterialComposition(value: unknown): QuestOnMaterialComposition {
+  if (
+    value === 'auto' ||
+    value === 'real_only' ||
+    value === 'virtual_only' ||
+    value === 'mixed'
+  ) {
+    return value;
+  }
+  return DEFAULT_QUESTON_AI_OPTIONS.materialComposition;
+}
+
+function parseMaterialMode(value: unknown): QuestOnMaterialCreationMode {
+  return value === 'manual' ? 'manual' : 'ai';
+}
+
 export function loadQuestOnState(): QuestOnPersistedState {
   const fallback: QuestOnPersistedState = {
     lesson: cloneSampleQuestOnLesson(),
     aiOptions: { ...DEFAULT_QUESTON_AI_OPTIONS },
+    materialMode: 'ai',
   };
 
   if (typeof window === 'undefined') return fallback;
@@ -54,24 +86,31 @@ export function loadQuestOnState(): QuestOnPersistedState {
       cards: sanitizeCards(rawLesson.cards, lessonId),
     };
 
-    const rawAi = (parsed.aiOptions ?? {}) as Partial<QuestOnPersistedState['aiOptions']>;
+    const rawAi = (parsed.aiOptions ?? {}) as Partial<QuestOnAiPromptOptions>;
     const cardCountNum = Number(rawAi.cardCount);
-    const aiOptions = {
+    const aiOptions: QuestOnAiPromptOptions = {
       subject:
         typeof rawAi.subject === 'string'
           ? rawAi.subject
           : DEFAULT_QUESTON_AI_OPTIONS.subject,
       grade:
         typeof rawAi.grade === 'string' ? rawAi.grade : DEFAULT_QUESTON_AI_OPTIONS.grade,
+      learningGoal: typeof rawAi.learningGoal === 'string' ? rawAi.learningGoal : '',
+      studentLevel: parseStudentLevel(rawAi.studentLevel),
       cardCount:
         Number.isFinite(cardCountNum) && cardCountNum >= 2 && cardCountNum <= 6
           ? Math.round(cardCountNum)
           : DEFAULT_QUESTON_AI_OPTIONS.cardCount,
+      materialComposition: parseMaterialComposition(rawAi.materialComposition),
       referenceText: typeof rawAi.referenceText === 'string' ? rawAi.referenceText : '',
       extraRequest: typeof rawAi.extraRequest === 'string' ? rawAi.extraRequest : '',
     };
 
-    return { lesson, aiOptions };
+    return {
+      lesson,
+      aiOptions,
+      materialMode: parseMaterialMode(parsed.materialMode),
+    };
   } catch {
     return fallback;
   }

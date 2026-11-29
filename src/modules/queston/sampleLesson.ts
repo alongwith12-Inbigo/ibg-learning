@@ -32,7 +32,10 @@ export const SAMPLE_QUESTON_LESSON: QuestOnLesson = {
 export const DEFAULT_QUESTON_AI_OPTIONS: QuestOnAiPromptOptions = {
   subject: '공통·전공 교과',
   grade: '고등학교 1~2학년',
-  cardCount: 3,
+  learningGoal: '',
+  studentLevel: 'standard',
+  cardCount: 4,
+  materialComposition: 'auto',
   referenceText: '',
   extraRequest: '',
 };
