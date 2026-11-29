@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
+  ExternalLink,
   FileUp,
   Sparkles,
   AlertCircle,
@@ -30,6 +31,12 @@ interface PromptPastePanelProps {
   onApplyDocument: (updated: LessonDocumentPayload) => void;
   onOpenBodyEditor: () => void;
 }
+
+const EXTERNAL_AI_LINKS = [
+  { name: 'ChatGPT 열기', url: 'https://chatgpt.com/' },
+  { name: 'Gemini 열기', url: 'https://gemini.google.com/' },
+  { name: 'Google AI Studio 열기', url: 'https://aistudio.google.com/' },
+];
 
 export const PromptPastePanel: React.FC<PromptPastePanelProps> = ({
   documentType,
@@ -74,6 +81,17 @@ export const PromptPastePanel: React.FC<PromptPastePanelProps> = ({
         kind: 'error',
         text: '자동 복사가 제한된 환경입니다. 아래 프롬프트 영역을 직접 전체 선택(Ctrl+A) 후 복사해 주세요.',
       });
+    }
+  };
+
+  const handleOpenExternalAi = () => {
+    try {
+      void navigator.clipboard?.writeText(generatedPrompt).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      });
+    } catch {
+      // Ignore clipboard rejection; link opens normally
     }
   };
 
@@ -171,10 +189,31 @@ export const PromptPastePanel: React.FC<PromptPastePanelProps> = ({
         <CopyActionButton
           copied={copied}
           label="맞춤형 AI 프롬프트 복사하기"
-          copiedLabel="프롬프트 복사 완료! ChatGPT·Gemini에 붙여넣으세요"
+          copiedLabel="프롬프트 복사 완료! 아래 외부 AI에 붙여넣으세요"
           onClick={handleCopyPrompt}
           accentColor={accentColor}
         />
+
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-medium text-slate-600">
+            외부 생성형 AI 열기 (새 탭에서 열리며 프롬프트도 자동 복사됩니다)
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1.35fr] gap-2">
+            {EXTERNAL_AI_LINKS.map((ai) => (
+              <a
+                key={ai.name}
+                href={ai.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleOpenExternalAi}
+                className="inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-lg hover:bg-slate-100 hover:border-slate-400 transition-colors whitespace-nowrap"
+              >
+                <span>{ai.name}</span>
+                <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+              </a>
+            ))}
+          </div>
+        </div>
 
         <button
           type="button"
