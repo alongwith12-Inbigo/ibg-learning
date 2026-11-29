@@ -258,6 +258,7 @@ export const QUESTON_SUBJECT_EXAMPLES: QuestOnSubjectExample[] = [
 export const SAMPLE_QUESTON_LESSON: QuestOnLesson = QUESTON_SUBJECT_EXAMPLES[1].lesson;
 
 export const DEFAULT_QUESTON_AI_OPTIONS: QuestOnAiPromptOptions = {
+  creationMode: 'collaborative',
   cardCount: 4,
   materialComposition: 'auto',
   referenceText: '',

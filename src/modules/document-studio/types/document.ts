@@ -1,3 +1,5 @@
+import type { AiCreationMode } from '../../../shell/prompt/collaborativePrompt';
+
 export type DocumentType = 'reading_worksheet' | 'vocational_project';
 
 export type StudioType = DocumentType | 'quest_on' | 'webpage_builder';
@@ -5,6 +7,12 @@ export type StudioType = DocumentType | 'quest_on' | 'webpage_builder';
 export type PromptLevel = 'basic' | 'detailed';
 
 export type PrintableOutputMode = 'direct_ai' | 'studio_json';
+
+export interface DocumentPromptOptions {
+  creationMode: AiCreationMode;
+  promptLevel: PromptLevel;
+  outputMode: PrintableOutputMode;
+}
 
 export type StudentLevel = 'basic' | 'standard' | 'advanced';
 

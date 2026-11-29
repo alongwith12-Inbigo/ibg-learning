@@ -3,11 +3,13 @@ import {
   AlertCircle,
   Check,
   ClipboardCopy,
-  ExternalLink,
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
+import { AiCreationModeSelector } from '../../shell/ui/AiCreationModeSelector';
+import { AiUsageGuideBox } from '../../shell/ui/AiUsageGuideBox';
 import { CopyActionButton } from '../../shell/ui/CopyActionButton';
+import { ExternalAiLinks } from '../../shell/ui/ExternalAiLinks';
 import { parseQuestOnAiResult, QuestOnParsedPayload } from './parser';
 import { buildQuestOnPrompt } from './promptBuilder';
 import {
@@ -58,21 +60,6 @@ const COMPOSITION_OPTIONS: {
   },
 ];
 
-const EXTERNAL_AI_LINKS = [
-  { name: 'ChatGPT 열기', url: 'https://chatgpt.com/' },
-  { name: 'Gemini 열기', url: 'https://gemini.google.com/' },
-  { name: 'Claude 열기', url: 'https://claude.ai/' },
-];
-
-const USAGE_STEPS = [
-  '① 탐구 주제와 수업 조건을 입력합니다.',
-  '② 탐구 방향을 설정합니다.',
-  '③ 탐구 자료 제작 프롬프트를 생성하고 복사합니다.',
-  '④ 외부 생성형 AI에 붙여넣어 탐구 자료를 생성합니다.',
-  '⑤ 생성된 결과를 가져온 후 자료를 검토하고 수정합니다.',
-  '⑥ 학생용 QUEST ON 탐구활동지를 완성합니다.',
-];
-
 interface PendingImportConfirm {
   payload: QuestOnParsedPayload;
   warning?: string;
@@ -103,12 +90,13 @@ export const QuestOnAiTab: React.FC<QuestOnAiTabProps> = ({
     warning?: string;
   } | null>(null);
 
+  const creationMode = aiOptions.creationMode ?? 'collaborative';
   const hasTopic = lesson.topic.trim().length > 0;
   const allowedTypes = useMemo(() => getEffectiveAllowedInquiryTypes(lesson), [lesson]);
 
   const autoPrompt = useMemo(
-    () => buildQuestOnPrompt(lesson, aiOptions),
-    [lesson, aiOptions]
+    () => buildQuestOnPrompt(lesson, { ...aiOptions, creationMode }),
+    [lesson, aiOptions, creationMode]
   );
 
   const activePrompt = editedPrompt ?? autoPrompt;
@@ -335,7 +323,17 @@ export const QuestOnAiTab: React.FC<QuestOnAiTabProps> = ({
 
       {/* Editable Prompt Preview & External AI Launch */}
       <section className="space-y-3 pt-4 border-t border-slate-200">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <AiCreationModeSelector
+          mode={creationMode}
+          onChange={(nextMode) => {
+            setEditedPrompt(null);
+            onChangeAiOptions({ ...aiOptions, creationMode: nextMode });
+          }}
+          accentColor={accentColor}
+          softBg="#EBF5F6"
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div>
             <h3 className="text-xs font-semibold" style={{ color: accentColor }}>
               탐구 자료 제작 프롬프트 (미리보기 · 직접 수정 가능)
@@ -364,7 +362,11 @@ export const QuestOnAiTab: React.FC<QuestOnAiTabProps> = ({
         {hasTopic ? (
           <CopyActionButton
             copied={copied}
-            label="프롬프트 복사"
+            label={
+              creationMode === 'collaborative'
+                ? '협의형 프롬프트 복사'
+                : '바로 제작 프롬프트 복사'
+            }
             copiedLabel="복사 완료! 아래 외부 AI에서 붙여넣으세요"
             onClick={handleCopyPrompt}
             accentColor={accentColor}
@@ -380,36 +382,14 @@ export const QuestOnAiTab: React.FC<QuestOnAiTabProps> = ({
           </button>
         )}
 
-        <div className="space-y-1.5">
-          <div className="text-[11px] font-medium text-slate-600">
-            외부 생성형 AI 열기 {hasTopic && '(새 탭에서 열리며 프롬프트도 자동 복사됩니다)'}
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {EXTERNAL_AI_LINKS.map((ai) => (
-              <a
-                key={ai.name}
-                href={ai.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={handleOpenExternalAi}
-                className="inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-lg hover:bg-slate-100 hover:border-slate-400 transition-colors whitespace-nowrap"
-              >
-                <span>{ai.name}</span>
-                <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
-              </a>
-            ))}
-          </div>
-        </div>
+        <ExternalAiLinks onBeforeOpen={handleOpenExternalAi} disabled={!hasTopic} />
 
-        {/* 6-step Guide */}
-        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-          <div className="text-[11px] font-bold text-slate-700">활용 순서 안내</div>
-          <ol className="space-y-0.5 text-[11px] text-slate-600 leading-relaxed">
-            {USAGE_STEPS.map((st) => (
-              <li key={st}>{st}</li>
-            ))}
-          </ol>
-        </div>
+        <AiUsageGuideBox
+          toolKind="quest_on"
+          creationMode={creationMode}
+          accentColor={accentColor}
+          softBg="#EBF5F6"
+        />
       </section>
 
       {/* JSON Import */}

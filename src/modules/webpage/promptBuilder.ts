@@ -1,4 +1,8 @@
 import {
+  AiCreationMode,
+  buildCollaborativeWorkflowSection,
+} from '../../shell/prompt/collaborativePrompt';
+import {
   DesignMood,
   ExtraElementId,
   FlashcardFeature,
@@ -249,11 +253,9 @@ export function buildWebpageGenerationPrompt(state: WebpageToolState): string {
   }
   const materialSection = materialLines.join('\n');
 
-  return `# 역할
-당신은 학교 수업용 웹페이지를 만드는 전문 웹 개발자이자 교육 콘텐츠 디자이너입니다.
-코딩을 전혀 모르는 교사가 코드를 복사해 저장하기만 하면 수업 현장에서 바로 실행해 쓸 수 있는 **완전하고 오류 없는 단일 HTML 코드**를 작성해 주세요.
+  const creationMode: AiCreationMode = state.creationMode ?? 'collaborative';
 
-# 만들 웹페이지
+  const conditionsAndDesignBlock = `# 만들 웹페이지
 - 웹페이지 유형: **${typeLabel}** (${TYPE_DESCRIPTIONS[selectedType]})
 - 자료 제목: ${materialTitle}
 - 과목: ${subject}
@@ -274,7 +276,10 @@ ${extraLines.join('\n')}
 - 색상 요청: ${design.colorRequest.trim() || '학습에 집중하기 좋은 차분하고 조화로운 색상을 선택하세요.'}
 - 접근성 기준: 배경과 글자의 **명도 대비**를 충분히 확보해 눈이 피로하지 않게 하고, 모든 버튼과 입력창이 **키보드(Tab, Enter, Space)**만으로도 조작 가능하도록 만드세요.
 
-# 학습자료 사용 원칙 (가장 중요)
+# 학습자료
+${materialSection}`;
+
+  const rulesTechnicalAndOutputBlock = `# 학습자료 사용 원칙 (가장 중요)
 1. 반드시 첨부된 **학습자료의 내용에 근거**해서만 웹페이지 본문, 문제, 카드, 설명을 작성하세요.
 2. 자료에 없는 사실, 통계 수치, 사례, 기관명, 출처를 임의로 지어내지 마세요.
 3. 학생의 이해를 돕기 위해 자료 밖의 배경 설명을 꼭 덧붙여야 할 때는 해당 문장 앞에 반드시 **"(보충 설명)"** 표시를 붙이세요.
@@ -303,9 +308,32 @@ ${extraLines.join('\n')}
 - [ ] 좁은 화면(스마트폰)에서 글자나 버튼이 겹치거나 잘리지 않는가?
 - [ ] 위에 적힌 디자인·추가 요소·기술 조건을 모두 반영했는가?
 
-# 학습자료
-${materialSection}
-
 ---
 ※ 웹페이지가 만들어진 이후, 더 필요한 사항은 여기에 상세하게 요청해서 수정하세요.`;
+
+  if (creationMode === 'direct') {
+    return `# 역할
+당신은 학교 수업용 웹페이지를 만드는 전문 웹 개발자이자 교육 콘텐츠 디자이너입니다.
+코딩을 전혀 모르는 교사가 코드를 복사해 저장하기만 하면 수업 현장에서 바로 실행해 쓸 수 있는 **완전하고 오류 없는 단일 HTML 코드**를 작성해 주세요.
+
+${conditionsAndDesignBlock}
+
+${rulesTechnicalAndOutputBlock}`;
+  }
+
+  return `# 역할 및 협의형 제작 안내
+당신은 학교 수업용 웹페이지를 만드는 전문 웹 개발자이자 교육 콘텐츠 디자이너입니다.
+교사가 아래 조건과 첨부된 학습자료를 바탕으로 **먼저 웹페이지 제작 설계안(기능·학습 흐름·화면 구성)을 협의·확정한 뒤**, 교사의 최종 제작 승인 시에만 코딩을 모르는 교사도 바로 저장해 실행할 수 있는 **완전하고 오류 없는 단일 HTML 코드**를 작성해 주세요.
+
+${conditionsAndDesignBlock}
+
+${buildCollaborativeWorkflowSection({
+  toolKind: 'webpage_builder',
+  detailLevel: 'detailed',
+})}
+
+[7. 최종 제작 승인 이후에만 적용되는 학습자료 원칙 · 기술 조건 · HTML 답변 방식]
+※ 위 1~3단계 협의 중에는 HTML 코드나 \`\`\`html 코드블록을 절대 출력하지 마세요. 교사가 최종 제작을 승인한 4단계 이후에만 아래 원칙·기술 조건·답변 방식·자체 점검을 모두 준수하여 단일 HTML 코드를 생성하세요.
+
+${rulesTechnicalAndOutputBlock}`;
 }

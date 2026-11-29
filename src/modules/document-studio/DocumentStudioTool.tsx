@@ -5,12 +5,14 @@ import {
 } from './data/sampleDocuments';
 import {
   CommonLessonInput,
+  DocumentPromptOptions,
   DocumentType,
   LessonDocumentPayload,
   WorkspaceLayoutMode,
 } from './types/document';
 import { normalizeDocumentPayload } from './utils/documentAdapter';
 import {
+  DEFAULT_DOCUMENT_PROMPT_OPTIONS,
   DocumentToolId,
   loadDocumentToolState,
   saveDocumentToolState,
@@ -40,14 +42,18 @@ export const DocumentStudioTool: React.FC<DocumentStudioToolProps> = ({
   const [activeDocument, setActiveDocument] = useState<LessonDocumentPayload>(
     initialState.document
   );
+  const [promptOptions, setPromptOptions] = useState<DocumentPromptOptions>(
+    initialState.promptOptions ?? DEFAULT_DOCUMENT_PROMPT_OPTIONS
+  );
   const [layoutMode, setLayoutMode] = useState<WorkspaceLayoutMode>('split');
 
   useEffect(() => {
     saveDocumentToolState(toolId, {
       presetId,
       document: activeDocument,
+      promptOptions,
     });
-  }, [toolId, presetId, activeDocument]);
+  }, [toolId, presetId, activeDocument, promptOptions]);
 
   const handleChangeInput = (updatedInput: CommonLessonInput) => {
     setActiveDocument((prev) => ({
@@ -79,11 +85,13 @@ export const DocumentStudioTool: React.FC<DocumentStudioToolProps> = ({
       documentType={fixedDocumentType}
       accentColor={accentColor}
       activeDocument={activeDocument}
+      promptOptions={promptOptions}
       presets={presets}
       activePresetId={presetId}
       layoutMode={layoutMode}
       onChangeLayoutMode={setLayoutMode}
       onChangeInput={handleChangeInput}
+      onChangePromptOptions={setPromptOptions}
       onUpdateDocument={handleUpdateDocument}
       onSelectPreset={handleSelectPreset}
       onPrint={handlePrint}

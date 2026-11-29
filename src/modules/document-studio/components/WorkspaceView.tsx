@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   CommonLessonInput,
+  DocumentPromptOptions,
   DocumentType,
   LessonDocumentPayload,
   ProjectOutputTarget,
@@ -35,11 +36,13 @@ interface WorkspaceViewProps {
   documentType: DocumentType;
   accentColor: string;
   activeDocument: LessonDocumentPayload;
+  promptOptions: DocumentPromptOptions;
   presets: SamplePreset[];
   activePresetId: string;
   layoutMode: WorkspaceLayoutMode;
   onChangeLayoutMode: (mode: WorkspaceLayoutMode) => void;
   onChangeInput: (updated: CommonLessonInput) => void;
+  onChangePromptOptions: (updated: DocumentPromptOptions) => void;
   onUpdateDocument: (updated: LessonDocumentPayload) => void;
   onSelectPreset: (presetId: string) => void;
   onPrint: () => void;
@@ -49,11 +52,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   documentType,
   accentColor,
   activeDocument,
+  promptOptions,
   presets,
   activePresetId,
   layoutMode,
   onChangeLayoutMode,
   onChangeInput,
+  onChangePromptOptions,
   onUpdateDocument,
   onSelectPreset,
   onPrint,
@@ -138,8 +143,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 documentType={documentType}
                 accentColor={accentColor}
                 activeDocument={activeDocument}
+                promptOptions={promptOptions}
                 readingVisibility={readingVisibility}
                 projectVisibility={projectVisibility}
+                onChangePromptOptions={onChangePromptOptions}
                 onApplyDocument={onUpdateDocument}
                 onOpenBodyEditor={() => setLeftTab('edit')}
               />

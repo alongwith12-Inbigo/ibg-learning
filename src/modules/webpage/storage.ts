@@ -4,6 +4,7 @@ export const WEBPAGE_STORAGE_KEY = 'suup_studio:webpage:state:v2';
 
 export function createDefaultWebpageState(): WebpageToolState {
   return {
+    creationMode: 'collaborative',
     material: {
       deliveryMode: 'attach',
       title: '',
@@ -64,6 +65,7 @@ export function loadWebpageState(): WebpageToolState {
     if (!parsed || typeof parsed !== 'object') return defaults;
 
     return {
+      creationMode: parsed.creationMode === 'direct' ? 'direct' : 'collaborative',
       material: {
         ...defaults.material,
         ...(parsed.material ?? {}),

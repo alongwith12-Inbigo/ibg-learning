@@ -1,3 +1,5 @@
+import type { AiCreationMode } from '../../shell/prompt/collaborativePrompt';
+
 export type QuestOnInquiryType =
   | '원인 탐색'
   | '비교 분석'
@@ -47,6 +49,7 @@ export interface QuestOnLesson {
 }
 
 export interface QuestOnAiPromptOptions {
+  creationMode?: AiCreationMode;
   cardCount: number;
   materialComposition: QuestOnMaterialComposition;
   referenceText: string;

@@ -11,6 +11,10 @@ import {
   STUDENT_LEVEL_LABELS,
 } from '../types/document';
 import {
+  AiCreationMode,
+  buildCollaborativeWorkflowSection,
+} from '../../../shell/prompt/collaborativePrompt';
+import {
   DEFAULT_PROJECT_VISIBILITY,
   DEFAULT_READING_VISIBILITY,
   resolveDifficultyLevel,
@@ -18,6 +22,7 @@ import {
 } from './docBlocks';
 
 export interface PromptGenerationOptions {
+  creationMode?: AiCreationMode;
   promptLevel?: PromptLevel;
   outputMode?: PrintableOutputMode;
 }
@@ -51,6 +56,7 @@ export function buildAiGenerationPrompt(
   projectVisibility: ProjectSectionVisibility = DEFAULT_PROJECT_VISIBILITY,
   options: PromptGenerationOptions = {}
 ): string {
+  const creationMode: AiCreationMode = options.creationMode ?? 'collaborative';
   const promptLevel: PromptLevel = options.promptLevel ?? 'detailed';
   const outputMode: PrintableOutputMode = options.outputMode ?? 'studio_json';
 
@@ -115,31 +121,18 @@ export function buildAiGenerationPrompt(
 - 교사 추가 요청사항: ${input.teacherNotes.trim() || '없음'}
 - 포함할 활동 영역: ${selectedParts || '전체 표준 구성'}`;
 
-    // 방식 A: 외부 AI에서 바로 완성하기 (JSON 없음, 읽기 쉬운 문서형 출력)
-    if (outputMode === 'direct_ai') {
-      if (promptLevel === 'basic') {
-        return `당신은 대한민국 중·고교 및 직업계고 교육과정 전문가입니다.
-아래 수업 조건에 맞춰, 교사가 복사해 바로 인쇄하거나 한글·문서 프로그램에 옮겨 쓸 수 있는 **학생용 읽걷쓰AI 수업활동지**를 완성해 주세요.
-
-${commonConditionBlock}
-
-[2. 핵심 작성 요청]
+    const directAiBody =
+      promptLevel === 'basic'
+        ? `[핵심 작성 요청]
 - 문서 구성: 상단 학생 정보 입력란(학년/반/학번/성명${input.lessonMode === 'group' ? '/모둠명' : input.lessonMode === 'discussion' ? '/토론 입장' : ''}) → 오늘의 배움 목표 → 1. 읽고·탐색하기(읽기 자료 + 구체적 질문과 작성 칸) → 2. AI와 함께 탐구·검증하기(질문 예시 + 사실 확인 체크표) → 3. 나의 생각 쓰기·성찰(${LESSON_MODE_LABELS[input.lessonMode]} 표 포함) → 4. 자기 점검표 순으로 구성하세요.
 - ${sessionGuide}
 - 질문은 "어떻게 생각하나요?" 같은 포괄적 표현 대신, 자료 번호와 개수·비교 기준이 명확한 구체적 질문으로 작성하세요.
 - 교사가 입력하지 않은 성취기준 코드·법령·통계는 임의로 만들지 말고, 가상 사례에는 [가상 사례]를 표기하세요.
 
-[3. 출력 형식 안내]
+[출력 형식 안내]
 - JSON이나 프로그램 코드로 출력하지 말고, 제목·소제목·표·번호 매긴 문항·학생 답안 작성용 밑줄(________) 및 빈 칸이 보기 좋게 정리된 **문서 형태**로 바로 출력하세요.
-- 출력 마지막에 교사가 그대로 복사해 한글(HWP)·워드·구글 문서로 옮기거나 바로 인쇄할 수 있도록 짧은 활용 안내를 2줄로 붙여 주세요.`;
-      }
-
-      return `당신은 대한민국 특성화고·직업계고 교육과정 전문가이자 읽걷쓰AI 수업 설계자입니다.
-아래 교사의 수업 설계 조건을 정밀하게 반영하여, 학생들에게 배부해 바로 수업에 활용할 수 있는 완성도 높은 **읽걷쓰AI 수업활동지**를 문서 형태로 작성해 주세요.
-
-${commonConditionBlock}
-
-[2. 교육적 설계 원칙]
+- 출력 마지막에 교사가 그대로 복사해 한글(HWP)·워드·구글 문서로 옮기거나 바로 인쇄할 수 있도록 짧은 활용 안내를 2줄로 붙여 주세요.`
+        : `[교육적 설계 원칙]
 1) 차시 및 수업 시간 구조화: ${sessionGuide}
 2) 구체적·명확한 탐구 질문: "어떻게 생각하나요?" 같은 막연한 질문 대신 "[자료 1]에서 ~를 2가지 찾고, ~ 기준과 비교해 서술하시오"처럼 자료 출처·개수·판단 기준을 분명히 적으세요.
 3) 난이도(${diff}단계) 맞춤 지원:
@@ -150,10 +143,49 @@ ${commonConditionBlock}
 
 ${buildQualityConsistencyRules(input, sessionCount, perSessionText, totalTimeText)}
 
-[3. 출력 형식 안내 (JSON 출력 금지)]
+[출력 형식 안내 (JSON 출력 금지)]
 - JSON이나 코드블록으로 작성하지 말고, 교사와 학생이 바로 읽고 인쇄할 수 있는 깔끔한 **수업활동지 문서** 형태로 출력하세요.
 - 상단 제목 및 학생 정보 기입란, 읽기 자료 박스, 문항별 학생 답안 작성 공간(작성 줄 또는 표), 자기 점검 체크박스(□), 교사 확인란까지 빠짐없이 포함하세요.
 - 문서 작성 후 맨 아래에 "※ 위 내용을 복사해 한글(HWP)·워드·구글 문서에 붙여넣거나, 오른쪽 상단 [내보내기/공유] 기능으로 바로 저장해 활용하세요." 안내 문구를 덧붙여 주세요.`;
+
+    // 방식 A: 외부 AI에서 바로 완성하기 (JSON 없음, 읽기 쉬운 문서형 출력)
+    if (outputMode === 'direct_ai') {
+      if (creationMode === 'direct') {
+        if (promptLevel === 'basic') {
+          return `당신은 대한민국 중·고교 및 직업계고 교육과정 전문가입니다.
+아래 수업 조건에 맞춰, 교사가 복사해 바로 인쇄하거나 한글·문서 프로그램에 옮겨 쓸 수 있는 **학생용 읽걷쓰AI 수업활동지**를 완성해 주세요.
+
+${commonConditionBlock}
+
+${directAiBody}`;
+        }
+        return `당신은 대한민국 특성화고·직업계고 교육과정 전문가이자 읽걷쓰AI 수업 설계자입니다.
+아래 교사의 수업 설계 조건을 정밀하게 반영하여, 학생들에게 배부해 바로 수업에 활용할 수 있는 완성도 높은 **읽걷쓰AI 수업활동지**를 문서 형태로 작성해 주세요.
+
+${commonConditionBlock}
+
+${directAiBody}`;
+      }
+
+      return `[1. AI 역할 및 협의형 제작 안내]
+당신은 대한민국 특성화고·직업계고 교육과정 전문가이자 읽걷쓰AI 수업 설계 파트너입니다.
+교사가 아래 조건을 바탕으로 **먼저 수업 설계안을 협의·확정한 뒤**, 교사의 최종 승인 시 바로 인쇄하거나 한글·워드 문서로 옮겨 쓸 수 있는 **학생용 읽걷쓰AI 수업활동지**를 완성해 주세요.
+
+${commonConditionBlock}
+
+${buildCollaborativeWorkflowSection({
+  toolKind: 'reading_worksheet',
+  detailLevel: promptLevel,
+  outputMode: 'direct_ai',
+})}
+
+[7. 최종 제작 승인 이후에만 적용되는 작성 원칙 및 문서 출력 규칙]
+※ 위 1~3단계 협의 중에는 아래 문서 전체를 생성하지 말고, 교사가 최종 제작을 승인한 4단계 이후에만 아래 원칙과 형식을 모두 반영하여 완성 문서를 출력하세요.
+
+${directAiBody}
+
+[8. 최종 결과물 활용 안내]
+- 최종 완성 문서를 생성한 뒤, 교사가 한글(HWP)·워드·구글 문서로 복사해 바로 수업에 활용할 수 있음을 짧게 안내하세요.`;
     }
 
     // 방식 B: 스튜디오에서 편집·인쇄하기 (JSON 출력 유지)
@@ -316,26 +348,15 @@ ${buildQualityConsistencyRules(input, sessionCount, perSessionText, totalTimeTex
 
 ${jsonTemplate}`;
 
-    if (promptLevel === 'basic') {
-      return `당신은 대한민국 특성화고·직업계고 수업 설계 전문가입니다.
-아래 수업 조건을 반영해 학생용 **읽걷쓰AI 수업활동지** JSON 데이터를 작성해 주세요.
-
-${commonConditionBlock}
-
-[핵심 작성 지침]
+    const readingRulesAndSchema =
+      promptLevel === 'basic'
+        ? `[핵심 작성 지침]
 - ${sessionGuide}
 - 탐색 질문은 자료 출처·개수·비교 기준이 명시된 구체적 질문으로 작성하고, 교사가 입력하지 않은 코드·법령·통계는 임의로 만들지 마세요.
 - 가상 사례는 반드시 \`isVirtualCase: true\`로 표기하세요.
 
-${jsonOutputGuide}`;
-    }
-
-    return `당신은 대한민국 특성화고·직업계고 교육과정 전문가이자 수업 설계자입니다.
-아래 교사의 수업 설계 조건을 정확히 반영하여, 학생들이 수업 시간에 바로 출력해 사용할 수 있는 **읽걷쓰AI 수업활동지** JSON 데이터를 작성해 주세요.
-
-${commonConditionBlock}
-
-[2. 교육적 작성 원칙 (반드시 준수)]
+${jsonOutputGuide}`
+        : `[교육적 작성 원칙 (반드시 준수)]
 1) 차시 분량 반영: ${sessionGuide}
 2) 구체적이고 명확한 질문 작성: "어떻게 생각하나요?" 같은 포괄적 질문을 피하고, 반드시 "[자료 1]에서 ~를 몇 가지 찾고, ~ 기준과 비교해 서술하시오"처럼 자료 출처·개수·판단 기준이 명시된 구체적 질문을 만드세요.
 3) 난이도(${diff}단계) 반영:
@@ -347,6 +368,44 @@ ${commonConditionBlock}
 ${buildQualityConsistencyRules(input, sessionCount, perSessionText, totalTimeText)}
 
 ${jsonOutputGuide}`;
+
+    if (creationMode === 'direct') {
+      if (promptLevel === 'basic') {
+        return `당신은 대한민국 특성화고·직업계고 수업 설계 전문가입니다.
+아래 수업 조건을 반영해 학생용 **읽걷쓰AI 수업활동지** JSON 데이터를 작성해 주세요.
+
+${commonConditionBlock}
+
+${readingRulesAndSchema}`;
+      }
+
+      return `당신은 대한민국 특성화고·직업계고 교육과정 전문가이자 수업 설계자입니다.
+아래 교사의 수업 설계 조건을 정확히 반영하여, 학생들이 수업 시간에 바로 출력해 사용할 수 있는 **읽걷쓰AI 수업활동지** JSON 데이터를 작성해 주세요.
+
+${commonConditionBlock}
+
+${readingRulesAndSchema}`;
+    }
+
+    return `[1. AI 역할 및 협의형 제작 안내]
+당신은 대한민국 특성화고·직업계고 교육과정 전문가이자 읽걷쓰AI 수업 설계 파트너입니다.
+교사가 아래 수업 조건을 바탕으로 **먼저 수업 설계안을 협의·확정한 뒤**, 교사의 최종 제작 승인 시에만 **읽걷쓰AI 수업활동지** JSON 데이터를 작성해 주세요.
+
+${commonConditionBlock}
+
+${buildCollaborativeWorkflowSection({
+  toolKind: 'reading_worksheet',
+  detailLevel: promptLevel,
+  outputMode: 'studio_json',
+})}
+
+[7. 최종 제작 승인 이후에만 적용되는 작성 원칙 · 품질 기준 · JSON 출력 규칙]
+※ 위 1~3단계 협의 중에는 JSON 코드나 3단 고정 안내문을 출력하지 마세요. 교사가 최종 제작을 승인한 4단계 이후에만 아래 원칙·품질 기준·출력 규칙과 JSON 스키마를 반드시 준수하여 생성하세요.
+
+${readingRulesAndSchema}
+
+[8. 최종 결과물 활용 안내]
+- 최종 JSON을 생성한 뒤, 교사가 '수업설계 스튜디오' [2. 프롬프트·붙여넣기] 탭에 붙여넣어 A4 활동지로 조판·인쇄하거나 필요에 따라 외부 AI 문서 형태로도 재활용할 수 있음을 안내하세요.`;
   }
 
   // ============================================================================
@@ -383,30 +442,17 @@ ${jsonOutputGuide}`;
 - 교사 추가 요청사항: ${input.teacherNotes.trim() || '학교 실습 환경 및 안전·저작권 지도 포함'}
 - 포함 영역: ${selectedProjParts || '7대 영역 전체'}`;
 
-  // 방식 A: 외부 AI에서 바로 완성하기 (JSON 없음)
-  if (outputMode === 'direct_ai') {
-    if (promptLevel === 'basic') {
-      return `당신은 대한민국 직업계고(특성화고) 실무 프로젝트 수업 설계 전문가입니다.
-아래 조건을 바탕으로 교사가 바로 수업 준비와 평가에 활용할 수 있는 **직업계고 실무 프로젝트 수업 설계서**를 작성해 주세요.
-
-${projectConditionBlock}
-
-[2. 핵심 작성 요청]
+  const projectDirectAiBody =
+    promptLevel === 'basic'
+      ? `[핵심 작성 요청]
 - 문서 구성: 1. 프로젝트 기본 정보 → 2. 개요 및 학습 목표 → 3. 실무 시나리오([가상 의뢰처] 명시) 및 수행 과제 → 4. ${targetSessions}차시 전체 교수·학습 활동표(각 차시 시간은 ${perDurationLabel} 기준, 총합 ${totalTimeText}) → 5. 최종 산출물 및 제출 기준 → 6. 평가 계획(성취수준 상/중/하, 배점 합계 100점 평가지표, 4수준 루브릭) → 7. 실무 도구·안전·저작권 유의사항.
 - 마지막에 학생들에게 배부할 수 있는 **학생용 프로젝트 안내문 요약본**도 함께 붙여 주세요.
 - 교사가 입력하지 않은 성취기준 코드·법령·통계를 임의로 만들지 마세요.
 
-[3. 출력 형식 안내]
+[출력 형식 안내]
 - JSON이나 코드로 출력하지 말고, 표와 항목이 깔끔하게 정리된 **완성된 문서 형태**로 바로 출력하세요.
-- 출력 마지막에 "※ 위 내용을 복사해 한글(HWP)·워드·구글 문서로 옮기거나 바로 인쇄해 활용하세요." 안내 문구를 2줄 이내로 덧붙여 주세요.`;
-    }
-
-    return `당신은 대한민국 직업계고(특성화고) NCS·실무 교과 프로젝트 수업 설계 전문가입니다.
-아래 교사의 설계 조건과 의도를 정밀하게 반영하여, 교사용 수업 설계서와 학생용 안내문을 함께 갖춘 **직업계고 실무 프로젝트 설계서**를 문서 형태로 완성해 주세요.
-
-${projectConditionBlock}
-
-[2. 교육적 설계 원칙]
+- 출력 마지막에 "※ 위 내용을 복사해 한글(HWP)·워드·구글 문서로 옮기거나 바로 인쇄해 활용하세요." 안내 문구를 2줄 이내로 덧붙여 주세요.`
+      : `[교육적 설계 원칙]
 1) 전체 차시 누락 방지: 1차시부터 **${targetSessions}차시**까지 단 한 차시도 생략하지 말고 모두 작성하세요. 각 차시 시간은 교사가 입력한 ${perDurationLabel} 기준으로 배분하여 합계가 ${totalTimeText}와 일치하게 구성하고, 학생 활동은 [도입]·[전개]·[정리]로 구체화하세요.
 2) 성취기준–수행과제–평가 연계: 교사가 지정한 성취기준·수행과제·기대 도달 정도를 반영하고, 성취수준(상/중/하) → 평가지표(영역·평가방법·배점 합계 100점) → 4수준 루브릭(우수4/보통이상3/기초2/미도달1)을 일관되게 연결하세요.
 3) 난이도(${diffMeta.short}) 반영: 과제 복잡도와 교사 지원(체크리스트·예시·순회 지도 포인트)을 학생 수준에 맞게 조절하세요.
@@ -414,9 +460,49 @@ ${projectConditionBlock}
 
 ${buildQualityConsistencyRules(input, targetSessions, perSessionText, totalTimeText)}
 
-[3. 출력 형식 안내 (JSON 출력 금지)]
+[출력 형식 안내 (JSON 출력 금지)]
 - JSON이나 코드블록으로 작성하지 말고, 교사용 설계서(7대 영역)와 학생용 안내문이 표·구분선으로 깔끔하게 정돈된 **완성 문서** 형태로 출력하세요.
 - 출력 마지막에 "※ 위 내용을 복사해 한글(HWP)·워드·구글 문서로 옮기거나 바로 저장·인쇄해 활용하세요." 안내를 덧붙여 주세요.`;
+
+  // 방식 A: 외부 AI에서 바로 완성하기 (JSON 없음)
+  if (outputMode === 'direct_ai') {
+    if (creationMode === 'direct') {
+      if (promptLevel === 'basic') {
+        return `당신은 대한민국 직업계고(특성화고) 실무 프로젝트 수업 설계 전문가입니다.
+아래 조건을 바탕으로 교사가 바로 수업 준비와 평가에 활용할 수 있는 **직업계고 실무 프로젝트 수업 설계서**를 작성해 주세요.
+
+${projectConditionBlock}
+
+${projectDirectAiBody}`;
+      }
+
+      return `당신은 대한민국 직업계고(특성화고) NCS·실무 교과 프로젝트 수업 설계 전문가입니다.
+아래 교사의 설계 조건과 의도를 정밀하게 반영하여, 교사용 수업 설계서와 학생용 안내문을 함께 갖춘 **직업계고 실무 프로젝트 설계서**를 문서 형태로 완성해 주세요.
+
+${projectConditionBlock}
+
+${projectDirectAiBody}`;
+    }
+
+    return `[1. AI 역할 및 협의형 제작 안내]
+당신은 대한민국 직업계고(특성화고) NCS·실무 교과 프로젝트 수업 설계 파트너입니다.
+교사가 아래 조건을 바탕으로 **먼저 프로젝트 설계안을 협의·확정한 뒤**, 교사의 최종 제작 승인 시 바로 활용 가능한 **직업계고 실무 프로젝트 설계서**를 완성해 주세요.
+
+${projectConditionBlock}
+
+${buildCollaborativeWorkflowSection({
+  toolKind: 'vocational_project',
+  detailLevel: promptLevel,
+  outputMode: 'direct_ai',
+})}
+
+[7. 최종 제작 승인 이후에만 적용되는 작성 원칙 및 문서 출력 규칙]
+※ 위 1~3단계 협의 중에는 아래 문서 전체를 생성하지 말고, 교사가 최종 제작을 승인한 4단계 이후에만 아래 원칙과 형식을 모두 반영하여 완성 문서를 출력하세요.
+
+${projectDirectAiBody}
+
+[8. 최종 결과물 활용 안내]
+- 최종 완성 문서를 생성한 뒤, 교사가 한글(HWP)·워드·구글 문서로 복사해 바로 수업에 활용할 수 있음을 짧게 안내하세요.`;
   }
 
   // 방식 B: 스튜디오에서 편집·인쇄하기 (JSON 출력 유지)
@@ -570,25 +656,14 @@ ${buildQualityConsistencyRules(input, targetSessions, perSessionText, totalTimeT
 
 ${projectJsonTemplate}`;
 
-  if (promptLevel === 'basic') {
-    return `당신은 대한민국 직업계고(특성화고) 실무 프로젝트 수업 설계 전문가입니다.
-아래 조건을 바탕으로 **직업계고 실무 프로젝트 수업 설계서** JSON 데이터를 작성해 주세요.
-
-${projectConditionBlock}
-
-[핵심 작성 지침]
+  const projectRulesAndSchema =
+    promptLevel === 'basic'
+      ? `[핵심 작성 지침]
 - \`sessionsSection.sessions\` 배열은 정확히 **1차시~${targetSessions}차시(${targetSessions}개)**로 빠짐없이 구성하고 각 차시 \`duration\`은 \`${perDurationLabel}\` 기준으로 작성하세요.
 - 평가 지표 배점 합계는 100점, 루브릭 비중 합계는 100%로 맞추고, 교사가 입력하지 않은 성취기준 코드·법령·통계는 임의로 만들지 마세요.
 
-${projectJsonGuide}`;
-  }
-
-  return `당신은 대한민국 직업계고(특성화고) NCS·실무 교과 프로젝트 수업 설계 전문가입니다.
-아래 교사가 입력한 교과 정보와 의도를 바탕으로, 별도 편집 없이 바로 수업에 활용하고 학생 안내문으로도 변환할 수 있는 **직업계고 실무 프로젝트 수업 설계서** JSON 데이터를 작성해 주세요.
-
-${projectConditionBlock}
-
-[2. 교육적 설계 원칙 (반드시 준수)]
+${projectJsonGuide}`
+      : `[교육적 설계 원칙 (반드시 준수)]
 1) 차시별 구체적 교육 활동: \`sessionsSection.sessions\` 배열은 반드시 **1차시부터 ${targetSessions}차시까지 정확히 ${targetSessions}개 차시** 모두 작성하고(일부 생략 금지), 각 차시 시간(\`duration\`)은 \`${perDurationLabel}\` 기준으로 합계가 ${totalTimeText}와 일치하도록 구성하세요. 각 차시의 \`studentActivities\`에는 반드시 \`[도입]\`, \`[전개]\`, \`[정리]\` 형태로 교실 현장에서 바로 실행 가능한 구체적 활동 내용을 적으세요.
 2) 성취기준 → 성취수준 → 평가지표 → 4수준 루브릭 연계:
    - \`achievementLevels\`: 성취수준 상(A/B), 중(C/D), 하(E) 기준 제시
@@ -600,4 +675,42 @@ ${projectConditionBlock}
 ${buildQualityConsistencyRules(input, targetSessions, perSessionText, totalTimeText)}
 
 ${projectJsonGuide}`;
+
+  if (creationMode === 'direct') {
+    if (promptLevel === 'basic') {
+      return `당신은 대한민국 직업계고(특성화고) 실무 프로젝트 수업 설계 전문가입니다.
+아래 조건을 바탕으로 **직업계고 실무 프로젝트 수업 설계서** JSON 데이터를 작성해 주세요.
+
+${projectConditionBlock}
+
+${projectRulesAndSchema}`;
+    }
+
+    return `당신은 대한민국 직업계고(특성화고) NCS·실무 교과 프로젝트 수업 설계 전문가입니다.
+아래 교사가 입력한 교과 정보와 의도를 바탕으로, 별도 편집 없이 바로 수업에 활용하고 학생 안내문으로도 변환할 수 있는 **직업계고 실무 프로젝트 수업 설계서** JSON 데이터를 작성해 주세요.
+
+${projectConditionBlock}
+
+${projectRulesAndSchema}`;
+  }
+
+  return `[1. AI 역할 및 협의형 제작 안내]
+당신은 대한민국 직업계고(특성화고) NCS·실무 교과 프로젝트 수업 설계 파트너입니다.
+교사가 아래 설계 조건을 바탕으로 **먼저 프로젝트 설계안을 협의·확정한 뒤**, 교사의 최종 제작 승인 시에만 **직업계고 실무 프로젝트 수업 설계서** JSON 데이터를 작성해 주세요.
+
+${projectConditionBlock}
+
+${buildCollaborativeWorkflowSection({
+  toolKind: 'vocational_project',
+  detailLevel: promptLevel,
+  outputMode: 'studio_json',
+})}
+
+[7. 최종 제작 승인 이후에만 적용되는 작성 원칙 · 품질 기준 · JSON 출력 규칙]
+※ 위 1~3단계 협의 중에는 JSON 코드나 3단 고정 안내문을 출력하지 마세요. 교사가 최종 제작을 승인한 4단계 이후에만 아래 원칙·품질 기준·출력 규칙과 JSON 스키마를 반드시 준수하여 생성하세요.
+
+${projectRulesAndSchema}
+
+[8. 최종 결과물 활용 안내]
+- 최종 JSON을 생성한 뒤, 교사가 '수업설계 스튜디오' [2. 프롬프트·붙여넣기] 탭에 붙여넣어 교사용 A4 설계서와 학생용 안내문으로 자동 완성하거나 외부 AI 문서 출력 모드로 활용할 수 있음을 안내하세요.`;
 }

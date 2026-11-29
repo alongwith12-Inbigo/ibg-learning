@@ -1,12 +1,31 @@
 import { READING_WORKSHEET_PRESETS, SamplePreset, VOCATIONAL_PROJECT_PRESETS } from './data/sampleDocuments';
-import { DocumentType, LessonDocumentPayload } from './types/document';
+import {
+  DocumentPromptOptions,
+  DocumentType,
+  LessonDocumentPayload,
+} from './types/document';
 import { normalizeDocumentPayload } from './utils/documentAdapter';
 
 export type DocumentToolId = 'reading' | 'project';
 
+export const DEFAULT_DOCUMENT_PROMPT_OPTIONS: DocumentPromptOptions = {
+  creationMode: 'collaborative',
+  promptLevel: 'detailed',
+  outputMode: 'studio_json',
+};
+
 export interface DocumentToolPersistedState {
   presetId: string;
   document: LessonDocumentPayload;
+  promptOptions?: DocumentPromptOptions;
+}
+
+function normalizePromptOptions(raw?: Partial<DocumentPromptOptions>): DocumentPromptOptions {
+  return {
+    creationMode: raw?.creationMode === 'direct' ? 'direct' : 'collaborative',
+    promptLevel: raw?.promptLevel === 'basic' ? 'basic' : 'detailed',
+    outputMode: raw?.outputMode === 'direct_ai' ? 'direct_ai' : 'studio_json',
+  };
 }
 
 const LEGACY_STORAGE_KEY = 'suup_studio_saved_v1';
@@ -27,6 +46,7 @@ function createInitialPayload(documentType: DocumentType): DocumentToolPersisted
   return {
     presetId: preset.id,
     document: normalizeDocumentPayload(preset.payload, 'preset'),
+    promptOptions: { ...DEFAULT_DOCUMENT_PROMPT_OPTIONS },
   };
 }
 
@@ -125,6 +145,7 @@ export function loadDocumentToolState(
           documentType: 'reading_worksheet',
           vocationalProject: undefined,
         }),
+        promptOptions: normalizePromptOptions(parsed.promptOptions),
       };
     }
 
@@ -136,6 +157,7 @@ export function loadDocumentToolState(
           documentType: 'vocational_project',
           readingWorksheet: undefined,
         }),
+        promptOptions: normalizePromptOptions(parsed.promptOptions),
       };
     }
   } catch {

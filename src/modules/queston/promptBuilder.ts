@@ -1,4 +1,8 @@
 import {
+  AiCreationMode,
+  buildCollaborativeWorkflowSection,
+} from '../../shell/prompt/collaborativePrompt';
+import {
   getEffectiveAllowedInquiryTypes,
   LESSON_FORMAT_LABELS,
   QuestOnAiPromptOptions,
@@ -98,10 +102,9 @@ ${options.referenceText.trim()}
 `
     : '';
 
-  return `당신은 대한민국 초·중·고 범교과 탐구 수업 설계 전문가입니다.
-교사가 QUEST ON 디지털 탐구활동지에 바로 불러와 활용할 수 있는 **탐구 자료 카드 JSON**을 작성해 주세요.
+  const creationMode: AiCreationMode = options.creationMode ?? 'collaborative';
 
-[QUEST ON 5단계 학생 활동 구조 (변경 금지)]
+  const conditionsBlock = `[QUEST ON 5단계 학생 활동 구조 (변경 금지)]
 1단계(궁금증 발견): 탐구 주제와 상황을 확인하고 최초 질문과 탐구 전 생각을 적습니다.
 2단계(질문 발전): 허용된 탐구 방향(${allowedTypes.join(', ')})에 따라 탐구 질문을 구체화합니다.
 3단계(근거 탐구): 공통 자료 카드를 읽고 선택한 탐구 유형에 맞춘 분석·판단을 수행합니다.
@@ -121,8 +124,9 @@ ${options.referenceText.trim()}
 - 자료 카드 수: 정확히 ${cardCount}장
 - 자료 구성 방식: ${COMPOSITION_GUIDE[composition]}
 - 추가 요구사항: ${extra}
-${referenceBlock}
-[공통 자료 제작 원칙 (반드시 준수)]
+${referenceBlock}`;
+
+  const materialPrinciplesAndJson = `[공통 자료 제작 원칙 (반드시 준수)]
 1. 학생이 스스로 궁금증을 발견하고 탐구 질문을 발전시킬 수 있도록 자료를 구성하세요.
 2. 단순한 정답이나 개념 요약 대신, 학생이 비교·분석·판단할 수 있는 구체적 자료를 제공하세요.
 3. 탐구 주제에 맞춰 사례, 다양한 관점, 통계·조사 결과, 실험 자료, 관련 개념, 반례, 이해관계자의 의견 등을 AI가 판단해 적절히 조합하세요. (단, 모든 주제를 억지로 찬성·반대 이분법으로만 짜지 마세요.)
@@ -151,6 +155,7 @@ ${compositionReliabilityNote}
 
 [출력 형식 (매우 중요)]
 - 앞뒤 인사말이나 설명 없이 **반드시 아래 JSON 구조 하나만 \`\`\`json 코드블록으로 출력**하세요.
+- 외부 AI가 QUEST ON 학생용 HTML 전체를 직접 새로 작성하지 말고, 아래 JSON 스키마에 맞는 탐구 자료 JSON만 생성하세요.
 
 \`\`\`json
 {
@@ -172,4 +177,30 @@ ${compositionReliabilityNote}
   ]
 }
 \`\`\``;
+
+  if (creationMode === 'direct') {
+    return `당신은 대한민국 초·중·고 범교과 탐구 수업 설계 전문가입니다.
+교사가 QUEST ON 디지털 탐구활동지에 바로 불러와 활용할 수 있는 **탐구 자료 카드 JSON**을 작성해 주세요.
+
+${conditionsBlock}
+${materialPrinciplesAndJson}`;
+  }
+
+  return `[1. AI 역할 및 협의형 제작 안내]
+당신은 대한민국 초·중·고 범교과 탐구 수업 설계 전문가이자 QUEST ON 수업 설계 파트너입니다.
+교사가 아래 수업 조건을 바탕으로 **먼저 탐구 소재와 자료 카드 구성을 협의·확정한 뒤**, 교사의 최종 제작 승인 시에만 QUEST ON에 불러올 **탐구 자료 카드 JSON**을 작성해 주세요.
+
+${conditionsBlock}
+${buildCollaborativeWorkflowSection({
+  toolKind: 'quest_on',
+  detailLevel: 'detailed',
+})}
+
+[7. 최종 제작 승인 이후에만 적용되는 작성 원칙 · 신뢰성 원칙 · JSON 출력 형식]
+※ 위 1~3단계 협의 중에는 자료 카드 전체 본문이나 JSON 코드블록을 출력하지 마세요. 교사가 최종 제작을 승인한 4단계 이후에만 아래 원칙과 출력 형식을 반드시 준수하여 JSON을 생성하세요.
+
+${materialPrinciplesAndJson}
+
+[8. 최종 결과물 활용 안내]
+- 최종 JSON을 생성한 뒤, 교사가 QUEST ON 화면의 붙여넣기 칸에 가져와 자료 카드를 검토·수정하고 학생용 HTML 파일을 내려받을 수 있음을 짧게 안내하세요.`;
 }

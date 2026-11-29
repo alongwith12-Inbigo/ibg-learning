@@ -165,6 +165,7 @@ export function loadQuestOnState(): QuestOnPersistedState {
 
     const cardCountNum = Number(legacyAi.cardCount);
     const aiOptions: QuestOnAiPromptOptions = {
+      creationMode: legacyAi.creationMode === 'direct' ? 'direct' : 'collaborative',
       cardCount:
         Number.isFinite(cardCountNum) && cardCountNum >= 2 && cardCountNum <= 6
           ? Math.round(cardCountNum)

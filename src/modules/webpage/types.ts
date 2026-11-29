@@ -1,3 +1,5 @@
+import type { AiCreationMode } from '../../shell/prompt/collaborativePrompt';
+
 export type DeliveryMode = 'paste' | 'attach';
 
 export type UsageScene = 'screen_share' | 'individual' | 'review_homework';
@@ -97,6 +99,7 @@ export interface WebpageDesignOptions {
 }
 
 export interface WebpageToolState {
+  creationMode?: AiCreationMode;
   material: WebpageMaterialInput;
   selectedType: WebpageTypeId;
   typeOptions: WebpageTypeOptionsMap;
