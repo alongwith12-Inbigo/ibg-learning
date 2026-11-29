@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { AlertCircle, Check, ClipboardCopy, Download, Info } from 'lucide-react';
+import { AlertCircle, Check, ClipboardCopy, Download, ExternalLink, Info } from 'lucide-react';
 import { getToolModuleById } from '../../shell/modules';
 import { buildWebpageGenerationPrompt } from './promptBuilder';
 import {
@@ -16,6 +16,12 @@ import { WebpageTypeTab } from './WebpageTypeTab';
 interface WebpagePromptToolProps {
   onGoHome?: () => void;
 }
+
+const EXTERNAL_AI_LINKS = [
+  { name: 'ChatGPT 열기', url: 'https://chatgpt.com/' },
+  { name: 'Gemini 열기', url: 'https://gemini.google.com/' },
+  { name: 'Claude 열기', url: 'https://claude.ai/' },
+];
 
 export const WebpagePromptTool: React.FC<WebpagePromptToolProps> = () => {
   const tool = getToolModuleById('webpage');
@@ -41,6 +47,18 @@ export const WebpagePromptTool: React.FC<WebpagePromptToolProps> = () => {
       setTimeout(() => setCopied(false), 2500);
     } catch {
       setCopyBlockedNotice(true);
+    }
+  };
+
+  const handleOpenExternalAi = () => {
+    setCopyBlockedNotice(false);
+    try {
+      void navigator.clipboard?.writeText(promptText).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      });
+    } catch {
+      // Ignore clipboard rejection; link opens normally
     }
   };
 
@@ -146,6 +164,27 @@ export const WebpagePromptTool: React.FC<WebpagePromptToolProps> = () => {
                     </>
                   )}
                 </button>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-100 space-y-1.5">
+              <div className="text-[11px] font-medium text-slate-600">
+                외부 생성형 AI 열기 (새 탭에서 열리며 프롬프트도 자동 복사됩니다)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {EXTERNAL_AI_LINKS.map((ai) => (
+                  <a
+                    key={ai.name}
+                    href={ai.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleOpenExternalAi}
+                    className="inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-lg hover:bg-slate-100 hover:border-slate-400 transition-colors whitespace-nowrap"
+                  >
+                    <span>{ai.name}</span>
+                    <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+                  </a>
+                ))}
               </div>
             </div>
 

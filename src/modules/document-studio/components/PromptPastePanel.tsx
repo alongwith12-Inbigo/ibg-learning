@@ -35,7 +35,7 @@ interface PromptPastePanelProps {
 const EXTERNAL_AI_LINKS = [
   { name: 'ChatGPT 열기', url: 'https://chatgpt.com/' },
   { name: 'Gemini 열기', url: 'https://gemini.google.com/' },
-  { name: 'Google AI Studio 열기', url: 'https://aistudio.google.com/' },
+  { name: 'Claude 열기', url: 'https://claude.ai/' },
 ];
 
 export const PromptPastePanel: React.FC<PromptPastePanelProps> = ({
@@ -198,7 +198,7 @@ export const PromptPastePanel: React.FC<PromptPastePanelProps> = ({
           <div className="text-[11px] font-medium text-slate-600">
             외부 생성형 AI 열기 (새 탭에서 열리며 프롬프트도 자동 복사됩니다)
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1.35fr] gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {EXTERNAL_AI_LINKS.map((ai) => (
               <a
                 key={ai.name}

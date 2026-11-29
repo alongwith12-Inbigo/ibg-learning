@@ -61,7 +61,7 @@ const COMPOSITION_OPTIONS: {
 const EXTERNAL_AI_LINKS = [
   { name: 'ChatGPT 열기', url: 'https://chatgpt.com/' },
   { name: 'Gemini 열기', url: 'https://gemini.google.com/' },
-  { name: 'Google AI Studio 열기', url: 'https://aistudio.google.com/' },
+  { name: 'Claude 열기', url: 'https://claude.ai/' },
 ];
 
 const USAGE_STEPS = [
